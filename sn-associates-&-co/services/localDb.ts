@@ -260,6 +260,19 @@ export const cartDb = {
 
 export const orderDb = {
     createOrder: async (userId: string, items: Product[], totalAmount: number, paymentId: string) => {
+        if (!userId || !items || !Array.isArray(items) || items.length === 0) {
+            throw new Error("Invalid order: user or items missing");
+        }
+        if (typeof totalAmount !== 'number' || totalAmount <= 0 || isNaN(totalAmount)) {
+            throw new Error("Invalid order total amount");
+        }
+        if (!paymentId || typeof paymentId !== 'string' || paymentId.trim().length < 5) {
+            throw new Error("Valid payment ID required to finalize order");
+        }
+        if (import.meta.env.PROD && (paymentId.startsWith('pay_snac_dev_') || paymentId.startsWith('pay_mock_'))) {
+            throw new Error("Simulated payment IDs are not accepted in production.");
+        }
+
         const orderId = `ORD-${Date.now()}`;
         const { data: profile } = await supabase.from('profiles').select('purchased_courses, name, email').eq('id', userId).single();
         const localUser = authDb.getCurrentUser();

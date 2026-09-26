@@ -94,8 +94,12 @@ const Checkout: React.FC = () => {
                     });
                     rzp.open();
                 } else {
-                    // Seamless fallback if Razorpay script is blocked
-                    const mockPaymentId = `pay_snac_${Math.random().toString(36).substring(2, 10)}`;
+                    if (import.meta.env.PROD) {
+                        reject(new Error("Secure Razorpay gateway could not be loaded. Please ensure you have a working connection and disable any script blockers."));
+                        return;
+                    }
+                    // Development test mode fallback only
+                    const mockPaymentId = `pay_snac_dev_${Math.random().toString(36).substring(2, 10)}`;
                     resolve({
                         orderId: `ORD-${Date.now()}`,
                         paymentId: mockPaymentId
@@ -110,6 +114,17 @@ const Checkout: React.FC = () => {
     const initiatePayment = async () => {
         if (!user) {
             toast.error("Please log in to continue with checkout");
+            return;
+        }
+
+        if (!cartItems || cartItems.length === 0) {
+            toast.error("Your cart is empty.");
+            return;
+        }
+
+        const calculatedTotal = cartItems.reduce((acc, item) => acc + (Number(item.price) || 0), 0);
+        if (calculatedTotal <= 0) {
+            toast.error("Invalid item pricing detected.");
             return;
         }
 

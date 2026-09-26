@@ -11,6 +11,7 @@ import CookieConsent from './CookieConsent';
 import Analytics from './Analytics';
 import MobileBottomNav from './MobileBottomNav';
 import { authDb, cartDb } from '../services/localDb';
+import { isAuthorizedAdmin } from '../services/authService';
 import { SOCIAL_LINKS } from '../data/socialData';
 
 const navItems: NavItem[] = [
@@ -173,7 +174,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
               {user && <Link to="/my-learning" className="hidden lg:flex p-2 text-slate-600 hover:text-blue-600 transition"><LayoutDashboard size={isScrolled ? 18 : 20} /></Link>}
               {user ? (
                 <div className="flex items-center gap-2 pl-2 border-l border-slate-200 ml-1 shrink-0">
-                  <div className={`rounded-full flex items-center justify-center text-white font-bold text-xs border-2 border-white shadow-sm transition-all duration-300 ${isScrolled ? 'w-7 h-7' : 'w-8 h-8'} ${user.role === 'admin' ? 'bg-amber-500' : 'bg-blue-600'}`}>
+                  <div className={`rounded-full flex items-center justify-center text-white font-bold text-xs border-2 border-white shadow-sm transition-all duration-300 ${isScrolled ? 'w-7 h-7' : 'w-8 h-8'} ${user.role === 'admin' && isAuthorizedAdmin(user.email) ? 'bg-amber-500' : 'bg-blue-600'}`}>
                     {user.name.charAt(0).toUpperCase()}
                   </div>
                   <button onClick={handleLogout} className="p-2 text-slate-400 hover:text-red-600 transition"><LogOut size={isScrolled ? 16 : 18} /></button>
@@ -253,7 +254,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       </div>
 
       {/* Admin Quick Shortcut */}
-      {user?.role === 'admin' && (
+      {user?.role === 'admin' && isAuthorizedAdmin(user?.email) && (
         <button onClick={() => navigate('/admin')} className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-[100] bg-amber-500 hover:bg-amber-600 text-slate-900 px-6 py-3 rounded-full shadow-2xl font-black text-xs uppercase tracking-[0.2em] flex items-center gap-2 transition-all active:scale-95 border-2 border-white">
           <Settings size={16} className="animate-spin-slow" /> Control Panel
         </button>

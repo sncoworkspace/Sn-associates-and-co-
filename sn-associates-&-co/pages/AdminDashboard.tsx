@@ -5,8 +5,7 @@ import {
     Monitor, Package, Briefcase, BookOpen, MessageSquare, FileText, Users, ShoppingBag, ShieldAlert, Plus, RefreshCw, Trash2, Calendar, Clock, Lock, Eye, Download, ExternalLink, ChevronDown, Search, Filter, X, Loader2, Star, AlertCircle, PlayCircle, Video, Layout, Settings, CheckCircle, DollarSign, Ban, LogOut, History, GraduationCap, ArrowLeft, Database, Image as ImageIcon, Send, ListPlus, Trash, FileJson, User as UserIcon, Globe, ShieldCheck, FileSpreadsheet, Sparkles
 } from 'lucide-react';
 import { authDb, orderDb, securityDb, blogDb, formDb, productDb, servicesDb, resourceDb, settingsDb } from '../services/localDb';
-import { supabase } from '../services/supabase';
-import { authService } from '../services/authService';
+import { authService, isAuthorizedAdmin } from '../services/authService';
 import { emailService } from '../services/emailService';
 import type { User, Order, Product, ProfessionalService, ServiceCategory, ClientType, DocumentType, AccessType, ServiceResource, EbookResource, ResourceCategory } from '../types';
 import { toast } from 'react-hot-toast';
@@ -339,7 +338,8 @@ const AdminDashboard: React.FC = () => {
             return;
         }
 
-        if (user.role !== 'admin') {
+        if (user.role !== 'admin' || !isAuthorizedAdmin(user.email)) {
+            toast.error('Access denied. Administrator privileges required.');
             navigate('/');
             return;
         }
@@ -2630,7 +2630,7 @@ const AdminDashboard: React.FC = () => {
                                                 onClick={() => {
                                                     const downloadLink = getDirectDriveLink(newResource.gdriveUrl, 'download');
                                                     if (downloadLink) {
-                                                        window.open(downloadLink, '_blank');
+                                                        window.open(downloadLink, '_blank', 'noopener,noreferrer');
                                                     } else {
                                                         toast.error('G-Drive Link not found or invalid');
                                                     }

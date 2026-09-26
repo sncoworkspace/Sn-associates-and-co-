@@ -305,7 +305,7 @@ const Resources: React.FC = () => {
         }
 
         if (user.purchasedCourses?.includes(ebook.id)) {
-            window.open(getDirectDriveLink(ebook.gdriveUrl, 'view'), '_blank');
+            window.open(getDirectDriveLink(ebook.gdriveUrl, 'view'), '_blank', 'noopener,noreferrer');
             return;
         }
 
@@ -324,8 +324,14 @@ const Resources: React.FC = () => {
             return;
         }
 
+        if (!ebook.price || ebook.price <= 0) {
+            toast.error("Invalid product pricing.");
+            setPaymentProcessing(false);
+            return;
+        }
+
         try {
-            const paymentId = `pay_snac_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+            const paymentId = `pay_snac_dev_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
             const productMatch = {
                 id: ebook.id,
                 title: ebook.title,
@@ -376,7 +382,13 @@ const Resources: React.FC = () => {
                 }
             }
 
-            // Resilient instant payment completion
+            if (import.meta.env.PROD) {
+                toast.error("Payment gateway could not be reached. Please check your connection or contact support.");
+                setPaymentProcessing(false);
+                return;
+            }
+
+            // Local development test mode only
             await new Promise(resolve => setTimeout(resolve, 800));
             await finalizeEbookPurchase(user, ebook, productMatch, paymentId);
         } catch (err: any) {
@@ -442,7 +454,7 @@ const Resources: React.FC = () => {
         }
 
         if (user.purchasedCourses?.includes(resource.id)) {
-            window.open(getDirectDriveLink(resource.gdriveUrl, 'download'), '_blank');
+            window.open(getDirectDriveLink(resource.gdriveUrl, 'download'), '_blank', 'noopener,noreferrer');
             return;
         }
 

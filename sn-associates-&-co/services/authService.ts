@@ -2,6 +2,16 @@ import { User } from '../types';
 import { supabase } from './supabase';
 import { APIClient } from './apiClient';
 
+export const AUTHORIZED_ADMIN_EMAILS = [
+  'snco.workspace@gmail.com',
+  'admin@snassociatesandco.com'
+];
+
+export const isAuthorizedAdmin = (email: string | null | undefined): boolean => {
+  if (!email) return false;
+  return AUTHORIZED_ADMIN_EMAILS.includes(email.toLowerCase().trim());
+};
+
 export interface AuthResponse {
   success: boolean;
   message: string;
@@ -98,7 +108,7 @@ export const authService = {
             name: name || cleanEmail.split('@')[0],
             email: cleanEmail,
             phone: phone || '',
-            role: cleanEmail.includes('admin') ? 'admin' : 'client',
+            role: isAuthorizedAdmin(cleanEmail) ? 'admin' : 'client',
             purchased_courses: []
           }]);
         } catch (pe) {
@@ -110,7 +120,7 @@ export const authService = {
           name: name || cleanEmail.split('@')[0],
           email: cleanEmail,
           phone: phone || '',
-          role: cleanEmail.includes('admin') ? 'admin' : 'client',
+          role: isAuthorizedAdmin(cleanEmail) ? 'admin' : 'client',
           purchasedCourses: [],
           joinedAt: new Date().toISOString()
         };
@@ -135,7 +145,7 @@ export const authService = {
         name: name || cleanEmail.split('@')[0],
         email: cleanEmail,
         phone: phone || '',
-        role: cleanEmail.includes('admin') ? 'admin' : 'client',
+        role: isAuthorizedAdmin(cleanEmail) ? 'admin' : 'client',
         purchasedCourses: [],
         joinedAt: new Date().toISOString()
       };
@@ -195,7 +205,7 @@ export const authService = {
           name: profileData?.name || sbData.user.user_metadata?.name || cleanEmail.split('@')[0],
           email: cleanEmail,
           phone: profileData?.phone || '',
-          role: profileData?.role || (cleanEmail.includes('admin') ? 'admin' : 'client'),
+          role: profileData?.role || (isAuthorizedAdmin(cleanEmail) ? 'admin' : 'client'),
           purchasedCourses: profileData?.purchased_courses || [],
           joinedAt: profileData?.joined_at || new Date().toISOString()
         };
@@ -239,7 +249,7 @@ export const authService = {
         name: cleanEmail.split('@')[0],
         email: cleanEmail,
         phone: '',
-        role: cleanEmail.includes('admin') ? 'admin' : 'client',
+        role: isAuthorizedAdmin(cleanEmail) ? 'admin' : 'client',
         purchasedCourses: [],
         joinedAt: new Date().toISOString()
       };

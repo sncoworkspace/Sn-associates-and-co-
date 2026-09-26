@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { Lock, Mail, Loader2, User as UserIcon, Phone, Eye, EyeOff, ArrowLeft, ShieldCheck } from 'lucide-react';
-import { authService } from '../services/authService';
+import { authService, isAuthorizedAdmin } from '../services/authService';
 import { toast } from 'react-hot-toast';
 
 const Login: React.FC = () => {
@@ -21,8 +21,9 @@ const Login: React.FC = () => {
     const isCheckoutFlow = searchParams.get('flow') === 'checkout';
 
     useEffect(() => {
-        if (authService.getCurrentUser()) {
-            navigate(authService.getCurrentUser()?.role === 'admin' ? '/admin' : '/my-learning');
+        const curUser = authService.getCurrentUser();
+        if (curUser) {
+            navigate(curUser.role === 'admin' && isAuthorizedAdmin(curUser.email) ? '/admin' : '/my-learning');
         }
     }, [navigate]);
 
@@ -53,7 +54,7 @@ const Login: React.FC = () => {
 
             if (result.success) {
                 toast.success("Welcome, " + (result.user?.name || 'User'));
-                handleSuccess(result.user?.role === 'admin');
+                handleSuccess(result.user?.role === 'admin' && isAuthorizedAdmin(result.user?.email));
             } else {
                 setError(result.message);
             }
