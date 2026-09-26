@@ -1,33 +1,27 @@
 /// <reference types="vite/client" />
 
-const RESEND_API_KEY = import.meta.env.VITE_RESEND_API_KEY;
-
 export const emailService = {
     sendEmail: async (to: string | string[], subject: string, html: string) => {
-        if (!RESEND_API_KEY) {
-            console.warn("Resend API key not found. Email not sent.");
-            return;
-        }
         try {
-            const response = await fetch('https://api.resend.com/emails', {
+            // Secure serverless Netlify function call (never exposes API keys to client)
+            const response = await fetch('/api/send-email', {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${RESEND_API_KEY}`,
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({
-                    from: 'SN Associates <onboarding@resend.dev>',
                     to,
                     subject,
                     html
                 })
             });
+
             if (!response.ok) {
-                const error = await response.json();
-                console.error("Resend API error:", error);
+                const errData = await response.json().catch(() => ({}));
+                console.warn("Serverless email notification response:", errData);
             }
         } catch (e) {
-            console.error("Resend API failed", e);
+            console.warn("Serverless email notification skipped or network unreachable:", e);
         }
     },
 
