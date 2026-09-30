@@ -279,7 +279,7 @@ const BookConsultation: React.FC = () => {
           'send_to': `${ADS_ID}/booked_consultation`, // Replace 'booked_consultation' with your actual label
           'value': 1000.0,
           'currency': 'INR',
-          'transaction_id': paymentDetails.paymentId
+          'transaction_id': paymentId
         });
       }
 

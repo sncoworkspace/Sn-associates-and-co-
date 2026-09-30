@@ -69,8 +69,9 @@ const MyLearning: React.FC = () => {
         ]);
         setLogs(userLogs);
 
-        // Filter products that the user has purchased
-        const userProducts = allProducts.filter(p => currentUser.purchasedCourses.includes(p.id));
+        // Filter products that the user has purchased safely
+        const purchasedIds = Array.isArray(currentUser.purchasedCourses) ? currentUser.purchasedCourses : [];
+        const userProducts = allProducts.filter(p => purchasedIds.includes(p.id));
         setPurchasedProducts(userProducts);
       } catch (err) {
         console.error('Failed to fetch data', err);

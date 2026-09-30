@@ -51,13 +51,28 @@ const Blog: React.FC = () => {
         });
     }, [allPosts, selectedCategory, searchQuery]);
 
-    const todayPost = allPosts[0]; // First item is always generated for today
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const postId = params.get('post');
+        if (postId) {
+            const found = allPosts.find(p => p.id === postId);
+            if (found) setSelectedPost(found);
+        }
+    }, [allPosts]);
 
-    const handleShare = (post: BlogPost, e: React.MouseEvent) => {
+    const handleShare = async (post: BlogPost, e: React.MouseEvent) => {
         e.stopPropagation();
-        if (navigator.clipboard) {
-            navigator.clipboard.writeText(window.location.href);
-            toast.success('Article link copied to clipboard!');
+        const shareUrl = `${window.location.origin}/blog?post=${encodeURIComponent(post.id)}`;
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(shareUrl);
+                toast.success('Article link copied to clipboard!');
+            } else {
+                throw new Error('Clipboard unavailable');
+            }
+        } catch {
+            // Fallback: prompt or toast
+            toast.success(`Share link ready: ${shareUrl}`);
         }
     };
 

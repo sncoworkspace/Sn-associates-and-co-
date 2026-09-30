@@ -17,6 +17,36 @@ const OrderSuccess: React.FC = () => {
 
   if (!order) return null;
 
+  const handleDownloadInvoice = () => {
+    const invoiceText = `
+SN ASSOCIATES & CO. - TAX INVOICE & ORDER RECEIPT
+===================================================
+Order ID:    ${order.id}
+Date:        ${order.date ? new Date(order.date).toLocaleString() : new Date().toLocaleString()}
+Customer:    ${order.userEmail}
+Payment ID:  ${order.paymentId}
+Total Paid:  INR ${order.totalAmount}
+Status:      CONFIRMED / PAID
+
+Items Purchased:
+${(order.items || []).map((it, idx) => `  ${idx + 1}. ${it.title} - INR ${it.price}`).join('\n')}
+
+Issued by:
+SN Associates & Co, Electronic City, Bangalore
+GST & Statutory Advisory Team
+Contact: snco.workspace@gmail.com | +91 7406581456
+===================================================
+Thank you for your purchase!
+`;
+    const blob = new Blob([invoiceText], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Invoice-${order.id}.txt`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 py-16 flex items-center justify-center">
       <div className="max-w-xl w-full bg-white p-8 rounded-2xl shadow-xl border border-slate-200 text-center animate-fadeIn">
@@ -36,7 +66,9 @@ const OrderSuccess: React.FC = () => {
               </div>
               <div className="flex justify-between mb-2">
                   <span className="text-slate-500 text-sm">Date:</span>
-                  <span className="text-slate-800 font-medium">{new Date(order.date).toLocaleDateString()}</span>
+                  <span className="text-slate-800 font-medium">
+                      {order.date && !isNaN(new Date(order.date).getTime()) ? new Date(order.date).toLocaleDateString() : new Date().toLocaleDateString()}
+                  </span>
               </div>
               <div className="flex justify-between mb-4">
                   <span className="text-slate-500 text-sm">Payment ID:</span>
@@ -52,8 +84,11 @@ const OrderSuccess: React.FC = () => {
               <Link to="/my-learning" className="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-3 rounded-lg transition shadow flex justify-center items-center gap-2">
                   Go to My Learning <ArrowRight size={18} />
               </Link>
-              <button className="w-full bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold py-3 rounded-lg transition flex justify-center items-center gap-2">
-                  <Download size={18} /> Download Invoice
+              <button 
+                  onClick={handleDownloadInvoice}
+                  className="w-full bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold py-3 rounded-lg transition flex justify-center items-center gap-2 cursor-pointer active:scale-95"
+              >
+                  <Download size={18} /> Download Invoice Receipt
               </button>
           </div>
       </div>

@@ -26,7 +26,7 @@ const Checkout: React.FC = () => {
         }
     }, [navigate]);
 
-    const total = cartItems.reduce((sum, item) => sum + item.price, 0);
+    const total = cartItems.reduce((sum, item) => sum + (typeof item.price === 'number' && !isNaN(item.price) ? Math.max(0, item.price) : 0), 0);
 
     const processRazorpayPayment = async (amount: number) => {
         setLoading(true);
@@ -122,14 +122,31 @@ const Checkout: React.FC = () => {
             return;
         }
 
-        const calculatedTotal = cartItems.reduce((acc, item) => acc + (Number(item.price) || 0), 0);
-        if (calculatedTotal <= 0) {
-            toast.error("Invalid item pricing detected.");
-            return;
-        }
-
+        // Canonical verification: Validate prices against official product database to block client price manipulation
         try {
-            const paymentDetails: any = await processRazorpayPayment(total);
+            const dbProducts = await productDb.getAll();
+            const verifiedItems = cartItems.map(item => {
+                const canonical = dbProducts.find(p => p.id === item.id);
+                const canonicalPrice = canonical ? canonical.price : item.price;
+                return {
+                    ...item,
+                    price: typeof canonicalPrice === 'number' && !isNaN(canonicalPrice) ? Math.max(0, canonicalPrice) : 0
+                };
+            });
+            const canonicalTotal = verifiedItems.reduce((acc, item) => acc + item.price, 0);
+
+            if (canonicalTotal <= 0) {
+                toast.error("Invalid item pricing detected.");
+                return;
+            }
+
+            if (canonicalTotal !== total) {
+                toast.error("Cart item prices have been refreshed with official catalog rates.");
+                setCartItems(verifiedItems);
+                return;
+            }
+
+            const paymentDetails: any = await processRazorpayPayment(canonicalTotal);
             await completeOrder(paymentDetails.paymentId);
         } catch (error: any) {
             console.error("Payment failed", error);

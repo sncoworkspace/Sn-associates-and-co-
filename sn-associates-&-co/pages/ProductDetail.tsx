@@ -17,7 +17,10 @@ const ProductDetail: React.FC = () => {
 
   useEffect(() => {
     const fetchProduct = async () => {
-        if (!id) return;
+        if (!id) {
+            setLoading(false);
+            return;
+        }
         try {
             const data = await productDb.getById(id);
             setProduct(data);
@@ -36,7 +39,25 @@ const ProductDetail: React.FC = () => {
       </div>
   );
 
-  if (!product) return <div className="p-20 text-center font-bold">Product not found in SNA Library.</div>;
+  if (!product) return (
+    <div className="min-h-[70vh] flex items-center justify-center px-4 bg-slate-50">
+      <div className="max-w-md w-full text-center bg-white p-8 sm:p-10 rounded-3xl border border-slate-200 shadow-xl">
+        <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+          <AlertCircle size={32} />
+        </div>
+        <h2 className="text-2xl font-bold text-slate-900 mb-2">Item Not Found</h2>
+        <p className="text-sm text-slate-500 mb-6">
+          The course or resource you are looking for does not exist or may have been archived.
+        </p>
+        <Link
+          to="/store"
+          className="inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-black text-white font-bold px-6 py-3 rounded-xl transition shadow-lg w-full"
+        >
+          Explore Academy Store
+        </Link>
+      </div>
+    </div>
+  );
 
   const handleBuyNow = () => {
     cartDb.addToCart(product);
@@ -175,7 +196,7 @@ const ProductDetail: React.FC = () => {
            <div className="border border-slate-200 p-8 rounded-[2rem] mb-12 bg-slate-50/50 shadow-sm">
               <h2 className="text-2xl font-bold text-slate-900 mb-6">Learning Path Highlights</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                 {product.features.map((feature, idx) => (
+                 {(product.features || []).map((feature, idx) => (
                     <div key={idx} className="flex items-start gap-3 text-slate-700">
                        <CheckCircle size={18} className="text-blue-600 shrink-0 mt-0.5" />
                        <span className="text-sm font-medium">{feature}</span>
@@ -187,14 +208,14 @@ const ProductDetail: React.FC = () => {
            <div className="mb-12">
               <h2 className="text-3xl font-bold text-slate-900 mb-8">Syllabus & Curriculum</h2>
               <div className="space-y-4">
-                 {product.content.map((section: any, idx: number) => (
+                 {(product.content || []).map((section: any, idx: number) => (
                     <div key={idx} className="border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
                        <div className="bg-slate-50 p-5 font-bold text-slate-800 flex justify-between items-center">
                           <span className="flex items-center gap-3"><Layout size={20} className="text-blue-600" /> {section.title}</span>
                           <span className="text-[10px] font-black uppercase text-slate-400 bg-white px-2 py-0.5 rounded border border-slate-100">{section.items?.length || 0} Topics</span>
                        </div>
                        <div className="bg-white">
-                          {section.items?.map((item: string, i: number) => (
+                          {(section.items || []).map((item: string, i: number) => (
                              <div key={i} className="p-4 pl-12 flex items-center justify-between hover:bg-slate-50 border-t border-slate-100 first:border-0 transition-colors">
                                 <div className="flex items-center gap-4 text-sm text-slate-600">
                                    {product.type === 'Course' ? <Video size={16} className="text-purple-500" /> : <FileText size={16} className="text-green-500" />}
@@ -246,7 +267,7 @@ const ProductDetail: React.FC = () => {
               <div className="p-8">
                  <div className="flex items-baseline gap-3 mb-6">
                     <span className="text-4xl font-black text-slate-900">₹{product.price}</span>
-                    {product.originalPrice > product.price && (
+                    {product.originalPrice > product.price && product.originalPrice > 0 && (
                         <>
                             <span className="text-xl text-slate-400 line-through">₹{product.originalPrice}</span>
                             <span className="text-sm font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-lg">

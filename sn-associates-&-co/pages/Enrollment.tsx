@@ -17,7 +17,14 @@ import {
   GraduationCap
 } from 'lucide-react';
 import { formDb } from '../services/localDb';
+import { emailService } from '../services/emailService';
 import { toast } from 'react-hot-toast';
+
+const PROGRAM_CATALOG: Record<string, { name: string; price: number }> = {
+  '30-Day Intensive': { name: '30-Day Intensive Practical Accounting & GST Bootcamp', price: 1500 },
+  '6-Month Advanced': { name: '6-Month Advanced Corporate Compliance & Tax Practice', price: 4999 },
+  'Internship': { name: 'Direct CA Articleship / Graduate Internship Track', price: 2500 }
+};
 
 const Enrollment: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -25,9 +32,11 @@ const Enrollment: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState<'form' | 'payment' | 'success'>('form');
   
-  // Program Details from URL
-  const programName = searchParams.get('program') || '30-Day Intensive';
-  const programPrice = Number(searchParams.get('price')) || 1500;
+  // Canonical Program Details - Clamped and verified against authorized catalog
+  const requestedProgram = searchParams.get('program') || '30-Day Intensive';
+  const matchedProgram = PROGRAM_CATALOG[requestedProgram] || PROGRAM_CATALOG['30-Day Intensive'];
+  const programName = matchedProgram.name;
+  const programPrice = matchedProgram.price;
 
   // Form State
   const [formData, setFormData] = useState({
@@ -37,7 +46,7 @@ const Enrollment: React.FC = () => {
     collegeProfession: '',
   });
 
-  // Razorpay Simulation State
+  // Payment State
   const [paymentStep, setPaymentStep] = useState<'method' | 'processing' | 'success'>('method');
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -46,30 +55,89 @@ const Enrollment: React.FC = () => {
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData.name.trim() || !formData.email.trim() || !formData.phone.trim()) {
+      toast.error("Please fill in all required fields.");
+      return;
+    }
     setStep('payment');
+  };
+
+  const completeEnrollmentRecord = async (paymentId: string) => {
+    await formDb.submitEnrollment({
+      ...formData,
+      program: programName,
+      price: programPrice,
+      payment_status: 'success',
+      payment_id: paymentId
+    });
+
+    try {
+      await emailService.sendNotification('Academy Enrollment', {
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        program: programName,
+        amount: programPrice,
+        payment_id: paymentId
+      });
+    } catch (e) {
+      console.warn("Notification email skipped:", e);
+    }
+
+    setPaymentStep('success');
+    setTimeout(() => setStep('success'), 1000);
+    toast.success("Enrollment Successful!");
   };
 
   const processPayment = async () => {
     setPaymentStep('processing');
-    
-    try {
-      // Simulate network delay
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      const paymentId = `pay_enroll_${Math.random().toString(36).substr(2, 9)}`;
-      
-      // Save to database
-      await formDb.submitEnrollment({
-        ...formData,
-        program: programName,
-        price: programPrice,
-        payment_status: 'success',
-        payment_id: paymentId
-      });
+    const razorpayKey = import.meta.env.VITE_RAZORPAY_KEY_ID;
 
-      setPaymentStep('success');
-      setTimeout(() => setStep('success'), 1000);
-      toast.success("Enrollment Successful!");
+    if ((window as any).Razorpay && razorpayKey) {
+      try {
+        const options: any = {
+          key: razorpayKey,
+          amount: programPrice * 100,
+          currency: "INR",
+          name: "SN Associates & Co",
+          description: `Enrollment: ${programName}`,
+          image: "/logo-base.png",
+          handler: async function (response: any) {
+            const paymentId = response.razorpay_payment_id || `pay_rzp_${Date.now()}`;
+            await completeEnrollmentRecord(paymentId);
+          },
+          prefill: {
+            name: formData.name,
+            email: formData.email,
+            contact: formData.phone
+          },
+          theme: {
+            color: "#1e40af"
+          }
+        };
+
+        const rzp = new (window as any).Razorpay(options);
+        rzp.on('payment.failed', function (response: any) {
+          toast.error(response.error?.description || "Payment Failed");
+          setPaymentStep('method');
+        });
+        rzp.open();
+        return;
+      } catch (err: any) {
+        console.error("Razorpay initiation error:", err);
+      }
+    }
+
+    if (import.meta.env.PROD) {
+      toast.error("Payment gateway could not be loaded. Please try again with a secure connection.");
+      setPaymentStep('method');
+      return;
+    }
+
+    // Development fallback only
+    try {
+      const mockPaymentId = `pay_enroll_dev_${Math.random().toString(36).substring(2, 9)}`;
+      await completeEnrollmentRecord(mockPaymentId);
     } catch (error) {
       toast.error("Failed to process enrollment. Please try again.");
       setPaymentStep('method');

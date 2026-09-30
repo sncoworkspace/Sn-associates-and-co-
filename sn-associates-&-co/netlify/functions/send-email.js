@@ -1,9 +1,21 @@
+const CORS_HEADERS = {
+  'Content-Type': 'application/json',
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+};
+
 export default async (req, context) => {
+  // Handle CORS preflight
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: CORS_HEADERS });
+  }
+
   // Only allow POST requests
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'Method Not Allowed' }), {
       status: 405,
-      headers: { 'Content-Type': 'application/json' }
+      headers: CORS_HEADERS
     });
   }
 
@@ -11,7 +23,7 @@ export default async (req, context) => {
   if (!apiKey) {
     return new Response(JSON.stringify({ error: 'RESEND_API_KEY is not configured on Netlify server' }), {
       status: 500,
-      headers: { 'Content-Type': 'application/json' }
+      headers: CORS_HEADERS
     });
   }
 
@@ -21,7 +33,7 @@ export default async (req, context) => {
     if (!to || !subject || !html) {
       return new Response(JSON.stringify({ error: 'Missing required fields: to, subject, or html' }), {
         status: 400,
-        headers: { 'Content-Type': 'application/json' }
+        headers: CORS_HEADERS
       });
     }
 
@@ -45,18 +57,18 @@ export default async (req, context) => {
     if (!resendResponse.ok) {
       return new Response(JSON.stringify({ error: data }), {
         status: resendResponse.status,
-        headers: { 'Content-Type': 'application/json' }
+        headers: CORS_HEADERS
       });
     }
 
     return new Response(JSON.stringify({ success: true, id: data.id }), {
       status: 200,
-      headers: { 'Content-Type': 'application/json' }
+      headers: CORS_HEADERS
     });
   } catch (error) {
     return new Response(JSON.stringify({ error: error.message || 'Internal Server Error' }), {
       status: 500,
-      headers: { 'Content-Type': 'application/json' }
+      headers: CORS_HEADERS
     });
   }
 };
