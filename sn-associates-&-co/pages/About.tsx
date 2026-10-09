@@ -23,7 +23,7 @@ const serviceCategories = [
   {
     icon: Building2,
     title: "1. Business Entity Incorporation & Registration",
-    path: "/services/incorporation",
+    path: "/services/company-registration",
     items: [
       "Proprietorship Registration", "Partnership Firm Registration", "LLP Registration",
       "Private Limited Company Registration", "One Person Company (OPC)",
@@ -33,7 +33,7 @@ const serviceCategories = [
   {
     icon: FileText,
     title: "2. Post-Incorporation & Business Registrations",
-    path: "/services/gst",
+    path: "/services/gst-registration-filing",
     items: [
       "PAN & TAN Application", "GST Registration & Amendments", "MSME (Udyam) Registration",
       "Shop & Establishment License", "PF & ESI Registration", "Trade & FSSAI (Food) License",
@@ -43,7 +43,7 @@ const serviceCategories = [
   {
     icon: Scale,
     title: "3. Tax & Legal Compliance Services",
-    path: "/services/tax",
+    path: "/services/income-tax-filing",
     items: [
       "Income Tax Advisory & ITR Filing", "Income Tax & GST Audit", "E-TDS Filing",
       "TDS Return Filing", "PT Registration (PTRC/PTEC)", "Representation & Appeals",
@@ -53,7 +53,7 @@ const serviceCategories = [
   {
     icon: Briefcase,
     title: "4. Outsourcing, Accounting & CFO Services",
-    path: "/services/accounting",
+    path: "/services/audit",
     items: [
       "Virtual CFO Services", "Outsourced Accounting & Bookkeeping", "Payroll & Labour Law",
       "CMA Data & Project Reports", "Business Valuation", "Due Diligence Services",
@@ -63,7 +63,7 @@ const serviceCategories = [
   {
     icon: ShieldCheck,
     title: "5. Corporate Governance & ROC Compliances",
-    path: "/services/roc",
+    path: "/services/company-registration",
     items: [
       "Annual ROC Filings (AOC-4, MGT-7)", "Director KYC & DIN (DIR-3 KYC)",
       "Appointment & Resignation of Directors", "Increase in Authorised Capital",
@@ -73,7 +73,7 @@ const serviceCategories = [
   {
     icon: Award,
     title: "6. Trademark & Intellectual Property (IP)",
-    path: "/services/trademark",
+    path: "/services/trademark-registration",
     items: [
       "Trademark Search & Brand Filing", "Trademark Objection Reply",
       "Trademark Hearing Representation", "Copyright Registration",
@@ -83,7 +83,7 @@ const serviceCategories = [
   {
     icon: Rocket,
     title: "7. Digital, Technology & Growth Services",
-    path: "/services",
+    path: "/services/startup-india-msme",
     items: [
       "Website Design & Development", "SEO-Optimized Business Websites", "Digital Marketing & Promotion",
       "Social Media Marketing (SMM)", "Google Ads Campaigns", "Lead Generation & Branding"
@@ -93,7 +93,7 @@ const serviceCategories = [
   {
     icon: BookOpen,
     title: "8. SNAC Academy: Professional Training",
-    path: "/academy",
+    path: "/snac-academy",
     items: [
       "GST Master Course (Practical)", "ITR Master Course & E-filing", "Compliance Guides & Toolkits",
       "Educational Content for Accountants", "Business Strategy E-Books"

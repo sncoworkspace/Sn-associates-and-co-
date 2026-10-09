@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import { 
   Home, 
   Briefcase, 
@@ -14,6 +15,10 @@ import {
 const NotFound: React.FC = () => {
   return (
     <div className="min-h-[80vh] bg-slate-50 flex items-center justify-center py-16 px-4">
+      <Helmet>
+        <title>404 - Page Not Found | SN Associates & Co</title>
+        <meta name="robots" content="noindex, nofollow" />
+      </Helmet>
       <div className="max-w-3xl w-full text-center">
         {/* Decorative Badge */}
         <div className="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 border border-blue-200 rounded-full text-blue-700 text-xs font-bold uppercase tracking-widest mb-6">

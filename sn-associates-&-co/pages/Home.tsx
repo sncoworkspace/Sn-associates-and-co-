@@ -55,7 +55,7 @@ const serviceCategories = [
   {
     icon: Building,
     title: "1. Business Entity Incorporation & Registration",
-    path: "/services/incorporation",
+    path: "/services/company-registration",
     items: [
       "Private Limited Company Registration", "Limited Liability Partnership (LLP)",
       "One Person Company (OPC)", "Partnership & Proprietorship Setup",
@@ -68,7 +68,7 @@ const serviceCategories = [
   {
     icon: FileText,
     title: "2. Post-Incorporation & Business Registrations",
-    path: "/services/gst",
+    path: "/services/gst-registration-filing",
     items: [
       "PAN & TAN Application", "GST Registration & Amendments", "MSME (Udyam) Registration",
       "Shop & Establishment License", "PF & ESI Registration", "Trade & FSSAI (Food) License",
@@ -81,7 +81,7 @@ const serviceCategories = [
   {
     icon: Scale,
     title: "3. Tax & Legal Compliance Services",
-    path: "/services/tax",
+    path: "/services/income-tax-filing",
     items: [
       "Income Tax Advisory & ITR Filing", "Corporate Tax & Transfer Pricing",
       "Income Tax & GST Audit", "E-TDS / TCS Filing & Rectification",
@@ -94,7 +94,7 @@ const serviceCategories = [
   {
     icon: Briefcase,
     title: "4. Outsourcing, Accounting & CFO Services",
-    path: "/services/accounting",
+    path: "/services/audit",
     items: [
       "Virtual CFO Services & Strategy", "Outsourced Accounting & Bookkeeping",
       "Payroll & Labour Law Compliance", "CMA Data & Project Reports",
@@ -107,7 +107,7 @@ const serviceCategories = [
   {
     icon: ShieldCheck,
     title: "5. Corporate Governance & ROC Compliances",
-    path: "/services/roc",
+    path: "/services/company-registration",
     items: [
       "AOC-4 & MGT-7 Annual Filing", "Director KYC & DIN (DIR-3 KYC)",
       "Change in Directors / Registered Office", "Increase in Authorised Capital",
@@ -120,7 +120,7 @@ const serviceCategories = [
   {
     icon: Award,
     title: "6. Trademark & Intellectual Property (IP)",
-    path: "/services/trademark",
+    path: "/services/trademark-registration",
     items: [
       "Trademark Search & Brand Filing", "Trademark Objection Reply",
       "Trademark Hearing Representation", "Copyright Registration",

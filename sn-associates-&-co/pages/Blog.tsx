@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { Helmet } from 'react-helmet-async';
 import { 
     Search, Calendar, Clock, User, ArrowRight, Tag, Bookmark, 
     Share2, CheckCircle2, ChevronRight, Sparkles, BookOpen, 
@@ -20,6 +21,7 @@ const CATEGORIES = [
 
 const Blog: React.FC = () => {
     const allPosts = useMemo(() => getAllBlogPosts(), []);
+    const todayPost = allPosts[0];
     const [selectedCategory, setSelectedCategory] = useState<string>('All');
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedPost, setSelectedPost] = useState<BlogPost | null>(null);
@@ -78,6 +80,23 @@ const Blog: React.FC = () => {
 
     return (
         <div className="min-h-screen bg-slate-50 text-slate-900 pb-20">
+            <Helmet>
+                <title>Tax, Legal & Financial Insights Blog | SN Associates & Co</title>
+                <meta
+                    name="description"
+                    content="In-depth articles and practical guides on Indian taxation, corporate law, startup funding, MSME compliance, and financial regulations."
+                />
+                <link rel="canonical" href="https://snassociatesandco.com/blog" />
+                <meta name="robots" content="index, follow" />
+                <meta property="og:type" content="website" />
+                <meta property="og:title" content="Tax, Legal & Financial Insights Blog | SN Associates & Co" />
+                <meta property="og:description" content="In-depth articles and practical guides on Indian taxation, corporate law, startup funding, MSME compliance, and financial regulations." />
+                <meta property="og:url" content="https://snassociatesandco.com/blog" />
+                <meta name="twitter:card" content="summary_large_image" />
+                <meta name="twitter:title" content="Tax, Legal & Financial Insights Blog | SN Associates & Co" />
+                <meta name="twitter:description" content="In-depth articles and practical guides on Indian taxation, corporate law, startup funding, MSME compliance, and financial regulations." />
+                <meta name="twitter:url" content="https://snassociatesandco.com/blog" />
+            </Helmet>
             {/* Hero Header */}
             <div className="relative bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 text-white pt-28 pb-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
                 <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#38bdf8_1px,transparent_1px)] [background-size:20px_20px]"></div>

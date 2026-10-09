@@ -3,15 +3,43 @@
   command = "npm run build"
   functions = "netlify/functions"
 
+# 301 Permanent Redirects for legacy / broken routes
+[[redirects]]
+  from = "/services/incorporation"
+  to = "/services/company-registration"
+  status = 301
+
+[[redirects]]
+  from = "/services/trademark"
+  to = "/services/trademark-registration"
+  status = 301
+
+[[redirects]]
+  from = "/services/accounting"
+  to = "/services"
+  status = 301
+
+[[redirects]]
+  from = "/services/roc"
+  to = "/services"
+  status = 301
+
+[[redirects]]
+  from = "/academy"
+  to = "/snac-academy"
+  status = 301
+
+# Netlify Functions API proxy
 [[redirects]]
   from = "/api/*"
   to = "/.netlify/functions/:splat"
   status = 200
 
+# 404 handler for nonexistent URLs (real 404, not soft 404)
 [[redirects]]
   from = "/*"
-  to = "/index.html"
-  status = 200
+  to = "/404.html"
+  status = 404
 
 [[headers]]
   for = "/*"

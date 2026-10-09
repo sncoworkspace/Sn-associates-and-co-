@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { Search, Filter, BookOpen, Video, Briefcase, Star, ArrowRight, Loader2 } from 'lucide-react';
 import { getProductImageUrl, handleImageError } from '../utils/imageAssets';
 import { Link } from 'react-router-dom';
@@ -30,6 +31,19 @@ const Store: React.FC = () => {
 
   return (
     <div className="bg-slate-50 min-h-screen">
+      <Helmet>
+        <title>Statutory Guides & Business E-Books Store | SN Associates & Co</title>
+        <meta
+          name="description"
+          content="Browse and purchase practical statutory guides: Proprietorship Registration, LLP setup, GST filing roadmaps, and business incorporation handbooks."
+        />
+        <link rel="canonical" href="https://snassociatesandco.com/store" />
+        <meta name="robots" content="index, follow" />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content="Statutory Guides & Business E-Books Store | SN Associates & Co" />
+        <meta property="og:description" content="Browse and purchase practical statutory guides: Proprietorship Registration, LLP setup, GST filing roadmaps, and business incorporation handbooks." />
+        <meta property="og:url" content="https://snassociatesandco.com/store" />
+      </Helmet>
       <div className="bg-slate-900 text-white py-16 relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-r from-blue-900 to-purple-900 opacity-50"></div>
         <div className="container mx-auto px-4 relative z-10 text-center">

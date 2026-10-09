@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import { GoogleGenAI } from "@google/genai";
 import { Loader2, RefreshCw, Calendar, ExternalLink, AlertCircle, FileText, TrendingUp, Building2, Scale, User, MessageSquare, Send, CheckCircle, Sparkles, Bot, ArrowRight, BookOpen } from 'lucide-react';
 import { newsService, NewsItem } from '../services/newsService';
@@ -202,6 +203,19 @@ const News: React.FC = () => {
 
   return (
     <div className="bg-slate-50 min-h-screen">
+      <Helmet>
+        <title>Regulatory News, GST Circulars & Tax Notifications | SN Associates & Co</title>
+        <meta
+          name="description"
+          content="Stay updated with the latest CBIC circulars, CBDT notifications, MCA amendments, and statutory deadline extensions in India."
+        />
+        <link rel="canonical" href="https://snassociatesandco.com/news" />
+        <meta name="robots" content="index, follow" />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content="Regulatory News, GST Circulars & Tax Notifications | SN Associates & Co" />
+        <meta property="og:description" content="Stay updated with the latest CBIC circulars, CBDT notifications, MCA amendments, and statutory deadline extensions in India." />
+        <meta property="og:url" content="https://snassociatesandco.com/news" />
+      </Helmet>
       <div className="bg-slate-900 text-white py-10">
         <div className="container mx-auto px-4">
           <h1 className="text-2xl font-bold tracking-tight text-white">Live Financial & Regulatory News</h1>

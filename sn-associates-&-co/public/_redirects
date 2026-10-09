@@ -1,1 +1,12 @@
-/* /index.html 200
+# 301 Permanent Redirects for legacy / broken routes
+/services/incorporation /services/company-registration 301
+/services/trademark /services/trademark-registration 301
+/services/accounting /services 301
+/services/roc /services 301
+/academy /snac-academy 301
+
+# Netlify Functions API proxy
+/api/* /.netlify/functions/:splat 200
+
+# 404 handler for nonexistent URLs (real 404, not soft 404)
+/* /404.html 404

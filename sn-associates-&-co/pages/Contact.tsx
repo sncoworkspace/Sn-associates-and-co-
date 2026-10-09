@@ -1,6 +1,7 @@
 
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import { Mail, Phone, MapPin, Send, CheckCircle, AlertCircle, Loader2, Linkedin, Instagram, Twitter, Youtube, Facebook, MessageCircle, ExternalLink } from 'lucide-react';
 import { formDb } from '../services/localDb';
 import { ADS_ID } from '../components/Analytics';
@@ -58,6 +59,23 @@ const Contact: React.FC = () => {
 
   return (
     <div className="bg-slate-50 min-h-screen">
+      <Helmet>
+        <title>Contact Us | SN Associates & Co Bangalore Office</title>
+        <meta
+          name="description"
+          content="Get in touch with SN Associates & Co in Electronic City, Bangalore. Phone: +91 7406581456, Email: snco.workspace@gmail.com."
+        />
+        <link rel="canonical" href="https://snassociatesandco.com/contact" />
+        <meta name="robots" content="index, follow" />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content="Contact Us | SN Associates & Co Bangalore Office" />
+        <meta property="og:description" content="Get in touch with SN Associates & Co in Electronic City, Bangalore. Phone: +91 7406581456, Email: snco.workspace@gmail.com." />
+        <meta property="og:url" content="https://snassociatesandco.com/contact" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="Contact Us | SN Associates & Co Bangalore Office" />
+        <meta name="twitter:description" content="Get in touch with SN Associates & Co in Electronic City, Bangalore. Phone: +91 7406581456, Email: snco.workspace@gmail.com." />
+        <meta name="twitter:url" content="https://snassociatesandco.com/contact" />
+      </Helmet>
       <div className="bg-slate-900 text-white py-16">
         <div className="container mx-auto px-4 text-center">
           <h1 className="text-4xl font-bold mb-4 text-white">Contact Us</h1>

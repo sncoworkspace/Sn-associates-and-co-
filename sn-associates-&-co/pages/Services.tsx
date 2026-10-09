@@ -158,15 +158,53 @@ const Services: React.FC = () => {
     return `https://wa.me/917406581456?text=${text}`;
   };
 
+  const getRouteSEO = () => {
+    const path = location.pathname.toLowerCase();
+    if (path.includes('/services/tax')) {
+      return {
+        title: 'Tax Advisory & Planning Services | SN Associates & Co',
+        description: 'Strategic corporate and individual direct tax planning, advance tax management, and dispute representation in Bangalore.',
+        canonical: 'https://snassociatesandco.com/services/tax'
+      };
+    }
+    if (path.includes('/services/audit')) {
+      return {
+        title: 'Statutory, Tax & Internal Audit Services | SN Associates & Co',
+        description: 'Independent statutory audits, internal risk audits, and tax audit reporting under Section 44AB by experienced Chartered Accountants.',
+        canonical: 'https://snassociatesandco.com/services/audit'
+      };
+    }
+    if (path.includes('/services/gst')) {
+      return {
+        title: 'GST Advisory, Filing & Litigation Support | SN Associates & Co',
+        description: 'End-to-end GST solutions: monthly GSTR-1 & GSTR-3B filings, input tax credit reconciliation, and response to DRC-01 notices.',
+        canonical: 'https://snassociatesandco.com/services/gst'
+      };
+    }
+    return {
+      title: 'Corporate, Tax & Compliance Services | SN Associates & Co',
+      description: 'Explore 126+ certified professional services in Bangalore: Company Incorporation, GST Registration, ITR Filing, Trademark, Audits, Compliances with dedicated Chartered Accountant support.',
+      canonical: 'https://snassociatesandco.com/services'
+    };
+  };
+
+  const seoData = getRouteSEO();
+
   return (
     <div className="min-h-screen bg-slate-50/60 pb-20">
       <Helmet>
-        <title>126+ Professional Services | Tax, GST, Company Registration, Audits | SN Associates & Co</title>
-        <meta
-          name="description"
-          content="Explore 126+ certified professional services in Bangalore: Company Incorporation, GST Registration, ITR Filing, Trademark, Audits, Compliances with dedicated Chartered Accountant support."
-        />
-        <meta name="keywords" content="Chartered Accountant services Bangalore, GST registration, company formation, ITR filing, Trademark, ROC compliance, audit" />
+        <title>{seoData.title}</title>
+        <meta name="description" content={seoData.description} />
+        <link rel="canonical" href={seoData.canonical} />
+        <meta name="robots" content="index, follow" />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content={seoData.title} />
+        <meta property="og:description" content={seoData.description} />
+        <meta property="og:url" content={seoData.canonical} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={seoData.title} />
+        <meta name="twitter:description" content={seoData.description} />
+        <meta name="twitter:url" content={seoData.canonical} />
       </Helmet>
 
       {/* Header Banner Section */}

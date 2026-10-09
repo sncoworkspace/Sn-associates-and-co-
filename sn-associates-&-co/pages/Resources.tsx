@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { BookOpen, Download, Search, Filter, Loader2, ExternalLink, FileText, Video, ClipboardList, Info, Sparkles, Calculator, CheckCircle2, ShieldCheck, ArrowRight, UserCheck, X, ShoppingCart, Lock, ArrowUpRight, Eye, CreditCard, CheckCircle } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import { resourceDb, authDb, cartDb, orderDb } from '../services/localDb';
@@ -284,7 +285,7 @@ const Resources: React.FC = () => {
             setLeadModalOpen(false);
             toast.success(`Success! Downloading ${selectedLeadMagnet?.title}...`);
             const blob = new Blob([
-                `SN ASSOCIATES & CO. - TAX, LEGAL & COMPLIANCE ADVISORY\n=======================================================\nRESOURCE: ${selectedLeadMagnet?.title}\nCATEGORY: ${selectedLeadMagnet?.category}\nPREPARED BY: Chartered Accountants & Legal Experts Team, Bangalore\nCONTACT: +91 7406581456 | snco.workspace@gmail.com\n\nThank you for requesting this resource! Our expert team has compiled this framework to keep your business 100% statutory compliant.\nFor personalized consultation, book directly at https://snassociates.in/book-consultation`
+                `SN ASSOCIATES & CO. - TAX, LEGAL & COMPLIANCE ADVISORY\n=======================================================\nRESOURCE: ${selectedLeadMagnet?.title}\nCATEGORY: ${selectedLeadMagnet?.category}\nPREPARED BY: Chartered Accountants & Legal Experts Team, Bangalore\nCONTACT: +91 7406581456 | snco.workspace@gmail.com\n\nThank you for requesting this resource! Our expert team has compiled this framework to keep your business 100% statutory compliant.\nFor personalized consultation, book directly at https://snassociatesandco.com/book-consultation`
             ], { type: 'text/plain' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -509,6 +510,19 @@ const Resources: React.FC = () => {
 
     return (
         <div className="min-h-screen bg-white">
+            <Helmet>
+                <title>Business Guides, Legal Checklists & E-Books | SN Associates & Co</title>
+                <meta
+                    name="description"
+                    content="Download free compliance checklists, legal frameworks, and purchase statutory business registration guides curated by our expert team."
+                />
+                <link rel="canonical" href="https://snassociatesandco.com/resources" />
+                <meta name="robots" content="index, follow" />
+                <meta property="og:type" content="website" />
+                <meta property="og:title" content="Business Guides, Legal Checklists & E-Books | SN Associates & Co" />
+                <meta property="og:description" content="Download free compliance checklists, legal frameworks, and purchase statutory business registration guides curated by our expert team." />
+                <meta property="og:url" content="https://snassociatesandco.com/resources" />
+            </Helmet>
             {/* Hero Section */}
             <section className="relative pt-32 pb-20 overflow-hidden">
                 <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full -z-10">

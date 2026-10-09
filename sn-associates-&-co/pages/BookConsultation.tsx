@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import { ChevronLeft, ChevronRight, Clock, Globe, Calendar, CheckCircle, Loader2, Ban, ChevronDown, Users, Briefcase, Sparkles, ShieldCheck, CheckCircle2, PhoneCall } from 'lucide-react';
 import { formDb, paymentDb, authDb } from '../services/localDb';
 import { emailService } from '../services/emailService';
@@ -299,6 +300,24 @@ const BookConsultation: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col relative">
+      <Helmet>
+        <title>Book Chartered Accountant & Legal Consultation | SN Associates & Co</title>
+        <meta
+          name="description"
+          content="Schedule a 1-on-1 strategic consultation with senior Chartered Accountants and corporate legal advisors in Bangalore. In-person or virtual advisory."
+        />
+        <link rel="canonical" href="https://snassociatesandco.com/book-consultation" />
+        <meta name="robots" content="index, follow" />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content="Book Chartered Accountant & Legal Consultation | SN Associates & Co" />
+        <meta property="og:description" content="Schedule a 1-on-1 strategic consultation with senior Chartered Accountants and corporate legal advisors in Bangalore." />
+        <meta property="og:url" content="https://snassociatesandco.com/book-consultation" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="Book Chartered Accountant & Legal Consultation | SN Associates & Co" />
+        <meta name="twitter:description" content="Schedule a 1-on-1 strategic consultation with senior Chartered Accountants and corporate legal advisors in Bangalore." />
+        <meta name="twitter:url" content="https://snassociatesandco.com/book-consultation" />
+      </Helmet>
+
       <AuthModal
         isOpen={showAuthModal}
         onClose={() => setShowAuthModal(false)}

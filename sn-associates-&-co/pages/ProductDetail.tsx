@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import { productDb, cartDb } from '../services/localDb';
 import { Product } from '../types';
 import { Star, Globe, AlertCircle, Check, PlayCircle, FileText, Lock, ShieldCheck, ShoppingCart, Video, CheckCircle, Loader2, Layout, X, Play, Award, Sparkles } from 'lucide-react';
@@ -77,6 +78,20 @@ const ProductDetail: React.FC = () => {
 
   return (
     <div className="bg-white min-h-screen font-sans">
+      <Helmet>
+        <title>{`${product.title} | SN Associates & Co`}</title>
+        <meta name="description" content={product.description} />
+        <link rel="canonical" href={`https://snassociatesandco.com/product/${product.id}`} />
+        <meta name="robots" content="index, follow" />
+        <meta property="og:type" content="product" />
+        <meta property="og:title" content={`${product.title} | SN Associates & Co`} />
+        <meta property="og:description" content={product.description} />
+        <meta property="og:url" content={`https://snassociatesandco.com/product/${product.id}`} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={`${product.title} | SN Associates & Co`} />
+        <meta name="twitter:description" content={product.description} />
+        <meta name="twitter:url" content={`https://snassociatesandco.com/product/${product.id}`} />
+      </Helmet>
       {showToast && (
           <div className="fixed top-24 right-4 z-[100] bg-slate-900 text-white px-6 py-4 rounded-xl shadow-2xl flex items-center gap-3 animate-fadeIn border border-white/10">
               <CheckCircle className="text-green-400" size={20} />

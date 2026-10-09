@@ -1,6 +1,6 @@
-
 import React from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import {
   GraduationCap, Briefcase, Rocket, CheckCircle2, Phone, Clock, Star, Users,
   MapPin, ArrowRight, ShieldCheck, HeartHandshake, BookOpen, Globe, Lightbulb, Loader2
@@ -28,6 +28,19 @@ const SnacAcademy: React.FC = () => {
 
   return (
     <div className="bg-white min-h-screen font-sans">
+      <Helmet>
+        <title>SNAC Academy | Professional Finance, Tax & Corporate Law Training</title>
+        <meta
+          name="description"
+          content="Practical career-ready training programs in GST, Tally, Corporate Accounting, and Tax Filing mentored by practicing Chartered Accountants."
+        />
+        <link rel="canonical" href="https://snassociatesandco.com/snac-academy" />
+        <meta name="robots" content="index, follow" />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content="SNAC Academy | Professional Finance, Tax & Corporate Law Training" />
+        <meta property="og:description" content="Practical career-ready training programs in GST, Tally, Corporate Accounting, and Tax Filing mentored by practicing Chartered Accountants." />
+        <meta property="og:url" content="https://snassociatesandco.com/snac-academy" />
+      </Helmet>
       {/* Hero Section */}
       <section className="bg-[#0f172a] text-white py-24 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-1/2 h-full bg-blue-600/5 -skew-x-12 translate-x-1/2"></div>

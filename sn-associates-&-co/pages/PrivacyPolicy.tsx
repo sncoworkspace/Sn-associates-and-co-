@@ -1,9 +1,23 @@
 import React from 'react';
+import { Helmet } from 'react-helmet-async';
 import { Shield, Lock, Eye, FileText } from 'lucide-react';
 
 const PrivacyPolicy: React.FC = () => {
     return (
         <div className="bg-slate-50 min-h-screen py-20 px-4">
+            <Helmet>
+                <title>Privacy Policy & DPDP Act Compliance | SN Associates & Co</title>
+                <meta
+                    name="description"
+                    content="Our statutory privacy policy outlining data collection, processing, and rights under the Digital Personal Data Protection (DPDP) Act, 2023."
+                />
+                <link rel="canonical" href="https://snassociatesandco.com/privacy-policy" />
+                <meta name="robots" content="index, follow" />
+                <meta property="og:type" content="website" />
+                <meta property="og:title" content="Privacy Policy & DPDP Act Compliance | SN Associates & Co" />
+                <meta property="og:description" content="Our statutory privacy policy outlining data collection, processing, and rights under the Digital Personal Data Protection (DPDP) Act, 2023." />
+                <meta property="og:url" content="https://snassociatesandco.com/privacy-policy" />
+            </Helmet>
             <div className="max-w-4xl mx-auto bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-100">
 
                 {/* Header */}
