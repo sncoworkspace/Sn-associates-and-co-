@@ -5,6 +5,7 @@ import {
     Monitor, Package, Briefcase, BookOpen, MessageSquare, FileText, Users, ShoppingBag, ShieldAlert, Plus, RefreshCw, Trash2, Calendar, Clock, Lock, Eye, Download, ExternalLink, ChevronDown, Search, Filter, X, Loader2, Star, AlertCircle, PlayCircle, Video, Layout, Settings, CheckCircle, DollarSign, Ban, LogOut, History, GraduationCap, ArrowLeft, Database, Image as ImageIcon, Send, ListPlus, Trash, FileJson, User as UserIcon, Globe, ShieldCheck, FileSpreadsheet, Sparkles
 } from 'lucide-react';
 import { authDb, orderDb, securityDb, blogDb, formDb, productDb, servicesDb, resourceDb, settingsDb } from '../services/localDb';
+import { getTopicQueue, saveTopicQueue, addTopicToQueue, removeTopicFromQueue, generateArticleWithAi, QueuedTopic } from '../services/blogEngine';
 import { authService, isAuthorizedAdmin } from '../services/authService';
 import { emailService } from '../services/emailService';
 import type { User, Order, Product, ProfessionalService, ServiceCategory, ClientType, DocumentType, AccessType, ServiceResource, EbookResource, ResourceCategory } from '../types';
@@ -83,6 +84,73 @@ const AdminDashboard: React.FC = () => {
     const [editingBlog, setEditingBlog] = useState<string | null>(null);
     const [editingService, setEditingService] = useState<string | null>(null);
     const [editingResource, setEditingResource] = useState<string | null>(null);
+
+    // Topic Queue & AI Generation State for Autonomous Daily Blogging
+    const [topicQueue, setTopicQueue] = useState<QueuedTopic[]>(() => getTopicQueue());
+    const [newTopicInput, setNewTopicInput] = useState({
+        title: '',
+        description: '',
+        category: 'Startups & Business' as QueuedTopic['category'],
+        author: 'Nagendra M',
+        targetDate: new Date().toISOString().split('T')[0]
+    });
+    const [isGeneratingAiBlog, setIsGeneratingAiBlog] = useState(false);
+
+    const handleAddTopicToQueue = (e?: React.FormEvent) => {
+        if (e) e.preventDefault();
+        if (!newTopicInput.title.trim() || !newTopicInput.description.trim()) {
+            toast.error("Please enter both a topic headline and description");
+            return;
+        }
+        addTopicToQueue({
+            title: newTopicInput.title,
+            description: newTopicInput.description,
+            category: newTopicInput.category,
+            author: newTopicInput.author,
+            targetDate: newTopicInput.targetDate
+        });
+        setTopicQueue(getTopicQueue());
+        setNewTopicInput({
+            title: '',
+            description: '',
+            category: 'Startups & Business',
+            author: 'Nagendra M',
+            targetDate: new Date().toISOString().split('T')[0]
+        });
+        toast.success("Topic queued for automatic everyday publishing!");
+    };
+
+    const handleGenerateNow = async (topic: { title: string; description: string; category: QueuedTopic['category']; author?: string }) => {
+        setIsGeneratingAiBlog(true);
+        toast.loading("Generating full publication with AI...", { id: "ai-gen" });
+        try {
+            const generated = await generateArticleWithAi(topic);
+            await blogDb.create({
+                title: generated.title,
+                slug: generated.slug,
+                category: generated.category,
+                author: generated.author.name,
+                excerpt: generated.excerpt,
+                image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&q=80&w=800',
+                content: generated.content.join('\n\n')
+            });
+            const updatedBlogs = await blogDb.getAll();
+            setBlogs(updatedBlogs);
+            setTopicQueue(getTopicQueue());
+            toast.success("Article generated & published live!", { id: "ai-gen" });
+        } catch (err: any) {
+            console.error("AI Generation Error:", err);
+            toast.error("Failed to generate article: " + (err.message || 'Error'), { id: "ai-gen" });
+        } finally {
+            setIsGeneratingAiBlog(false);
+        }
+    };
+
+    const handleDeleteTopic = (id: string) => {
+        removeTopicFromQueue(id);
+        setTopicQueue(getTopicQueue());
+        toast.success("Topic removed from schedule");
+    };
 
     const [newBlog, setNewBlog] = useState({
         title: '', category: 'Tax Update', excerpt: '', author: 'Nagendra M',
@@ -1097,6 +1165,176 @@ const AdminDashboard: React.FC = () => {
 
                     {activeTab === 'blogs' && (
                         <div className="space-y-8">
+{/* AI Blog Studio & Everyday Auto-Poster */}
+                            <div className="bg-gradient-to-br from-slate-950 via-blue-950 to-indigo-950 text-white rounded-[2.5rem] p-8 sm:p-10 border border-blue-900/40 shadow-2xl relative overflow-hidden mb-8">
+                                <div className="absolute top-0 right-0 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl pointer-events-none"></div>
+                                <div className="relative z-10">
+                                    <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-12 h-12 rounded-2xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-300">
+                                                <Sparkles size={24} className="text-amber-400" />
+                                            </div>
+                                            <div>
+                                                <h3 className="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center gap-2">
+                                                    <span>AI Blog Studio & Automated Everyday Scheduler</span>
+                                                </h3>
+                                                <p className="text-slate-300 text-xs sm:text-sm mt-0.5">
+                                                    Add your custom topics, titles, and descriptions. Every day a new statutory publication is automatically posted.
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold">
+                                            <span className="relative flex h-2 w-2">
+                                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                                            </span>
+                                            <span>Daily Auto-Poster Active</span>
+                                        </div>
+                                    </div>
+
+                                    {/* Topic Input Form */}
+                                    <form onSubmit={handleAddTopicToQueue} className="bg-white/5 backdrop-blur-md border border-white/10 rounded-3xl p-6 sm:p-8 space-y-6">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                            <div className="space-y-2">
+                                                <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider">
+                                                    Blog Headline / Topic Title
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    value={newTopicInput.title}
+                                                    onChange={e => setNewTopicInput({ ...newTopicInput, title: e.target.value })}
+                                                    placeholder="e.g. Startup Benefits in India: What You Get at Each Stage"
+                                                    className="w-full px-4 py-3 bg-white/10 border border-white/15 rounded-xl text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                                                />
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div className="space-y-2">
+                                                    <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider">
+                                                        Category
+                                                    </label>
+                                                    <select
+                                                        value={newTopicInput.category}
+                                                        onChange={e => setNewTopicInput({ ...newTopicInput, category: e.target.value as any })}
+                                                        className="w-full px-4 py-3 bg-slate-900 border border-white/15 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 font-medium"
+                                                    >
+                                                        <option value="Startups & Business">Startups & Business</option>
+                                                        <option value="Taxation">Taxation</option>
+                                                        <option value="GST">GST</option>
+                                                        <option value="Compliance & Legal">Compliance & Legal</option>
+                                                        <option value="Corporate Advisory">Corporate Advisory</option>
+                                                    </select>
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider">
+                                                        Schedule Date
+                                                    </label>
+                                                    <input
+                                                        type="date"
+                                                        value={newTopicInput.targetDate}
+                                                        onChange={e => setNewTopicInput({ ...newTopicInput, targetDate: e.target.value })}
+                                                        className="w-full px-4 py-3 bg-slate-900 border border-white/15 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 font-medium"
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider">
+                                                Description & Key Focus Areas (Guides the AI Article Structure)
+                                            </label>
+                                            <textarea
+                                                rows={3}
+                                                value={newTopicInput.description}
+                                                onChange={e => setNewTopicInput({ ...newTopicInput, description: e.target.value })}
+                                                placeholder="e.g. Stage-by-stage guide for founders covering DPIIT recognition, Section 80-IAC 3-year tax holidays, Angel Tax abolition, SISFS grants, patent rebates, and GeM public procurement relaxations."
+                                                className="w-full px-4 py-3 bg-white/10 border border-white/15 rounded-xl text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none"
+                                            />
+                                        </div>
+
+                                        <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+                                            <p className="text-xs text-slate-400">
+                                                Tip: Articles include structured H2s, stage cards, legal citations, and consultation CTAs.
+                                            </p>
+                                            <div className="flex items-center gap-3">
+                                                <button
+                                                    type="submit"
+                                                    className="px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs uppercase tracking-wider transition border border-white/15 flex items-center gap-2 cursor-pointer"
+                                                >
+                                                    <Calendar size={14} /> Add to Everyday Queue
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    disabled={isGeneratingAiBlog}
+                                                    onClick={() => {
+                                                        if (!newTopicInput.title || !newTopicInput.description) {
+                                                            toast.error("Please enter both a title and description before generating");
+                                                            return;
+                                                        }
+                                                        handleGenerateNow(newTopicInput);
+                                                    }}
+                                                    className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs uppercase tracking-wider transition shadow-lg shadow-blue-600/30 flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+                                                >
+                                                    {isGeneratingAiBlog ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
+                                                    <span>Generate with AI & Publish Live</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </form>
+
+                                    {/* Scheduled Topic Queue Drawer */}
+                                    {topicQueue.length > 0 && (
+                                        <div className="mt-8 pt-6 border-t border-white/10">
+                                            <div className="flex items-center justify-between mb-4">
+                                                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                                                    Scheduled Daily Publishing Queue ({topicQueue.length} Planned Posts)
+                                                </h4>
+                                                <span className="text-[11px] text-blue-300 font-medium">Auto-publishes at 00:00 IST</span>
+                                            </div>
+                                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                                {topicQueue.map(topic => (
+                                                    <div key={topic.id} className="bg-white/10 rounded-2xl p-4 border border-white/10 flex flex-col justify-between">
+                                                        <div>
+                                                            <div className="flex items-center justify-between text-[10px] font-bold text-blue-300 mb-2">
+                                                                <span>{topic.category}</span>
+                                                                <span className="px-2 py-0.5 rounded bg-blue-500/20 text-blue-200">
+                                                                    {topic.targetDate}
+                                                                </span>
+                                                            </div>
+                                                            <h5 className="font-bold text-xs text-white line-clamp-1 mb-1">{topic.title}</h5>
+                                                            <p className="text-[11px] text-slate-300 line-clamp-2">{topic.description}</p>
+                                                        </div>
+                                                        <div className="flex items-center justify-between pt-3 mt-3 border-t border-white/10">
+                                                            <span className={`text-[10px] font-bold uppercase ${topic.status === 'published' ? 'text-emerald-400' : 'text-amber-300'}`}>
+                                                                {topic.status === 'published' ? '✓ Published' : '⏱ Scheduled'}
+                                                            </span>
+                                                            <div className="flex items-center gap-1.5">
+                                                                {topic.status !== 'published' && (
+                                                                    <button
+                                                                        onClick={() => handleGenerateNow(topic)}
+                                                                        disabled={isGeneratingAiBlog}
+                                                                        className="p-1.5 rounded-lg bg-blue-600/30 text-blue-200 hover:bg-blue-600 hover:text-white transition text-[10px] font-bold cursor-pointer"
+                                                                        title="Publish Now with AI"
+                                                                    >
+                                                                        Publish Now
+                                                                    </button>
+                                                                )}
+                                                                <button
+                                                                    onClick={() => handleDeleteTopic(topic.id)}
+                                                                    className="p-1.5 rounded-lg hover:bg-red-500/20 text-slate-400 hover:text-red-400 transition cursor-pointer"
+                                                                    title="Remove from Queue"
+                                                                >
+                                                                    <Trash2 size={13} />
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
                             <div className="flex justify-between items-center bg-white px-10 py-8 rounded-[2.5rem] border border-slate-200 shadow-sm">
                                 <div>
                                     <h3 className="text-xl font-extrabold text-slate-950 tracking-tight">Editorial & News Stream</h3>

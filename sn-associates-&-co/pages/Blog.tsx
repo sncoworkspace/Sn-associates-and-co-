@@ -4,10 +4,12 @@ import { Helmet } from 'react-helmet-async';
 import { 
     Search, Calendar, Clock, User, ArrowRight, Tag, Bookmark, 
     Share2, CheckCircle2, ChevronRight, Sparkles, BookOpen, 
-    Scale, Building, X, ExternalLink, ShieldCheck, ArrowUpRight 
+    Scale, Building, X, ExternalLink, ShieldCheck, ArrowUpRight,
+    MessageCircle, Linkedin, Twitter, Copy, Check
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getAllBlogPosts, BlogPost } from '../data/blogData';
+import { getAllCombinedBlogs } from '../services/blogEngine';
 import { toast } from 'react-hot-toast';
 
 const CATEGORIES = [
@@ -20,11 +22,24 @@ const CATEGORIES = [
 ] as const;
 
 const Blog: React.FC = () => {
-    const allPosts = useMemo(() => getAllBlogPosts(), []);
-    const todayPost = allPosts[0];
+    const [allPosts, setAllPosts] = useState<BlogPost[]>(() => getAllBlogPosts());
     const [selectedCategory, setSelectedCategory] = useState<string>('All');
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedPost, setSelectedPost] = useState<BlogPost | null>(null);
+    const [copiedPostId, setCopiedPostId] = useState<string | null>(null);
+
+    // Fetch and merge autonomous daily posts + queued AI blogs + custom blogs
+    useEffect(() => {
+        let isMounted = true;
+        getAllCombinedBlogs().then(combined => {
+            if (isMounted && combined.length > 0) {
+                setAllPosts(combined);
+            }
+        }).catch(err => console.error("Error loading combined blogs:", err));
+        return () => { isMounted = false; };
+    }, []);
+
+    const todayPost = allPosts[0];
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
@@ -391,15 +406,101 @@ const Blog: React.FC = () => {
                                 </div>
                             )}
 
-                            {/* Body Paragraphs */}
+                            {/* Body Paragraphs with Rich Markdown Headings & Lists */}
                             <div className="space-y-4 text-slate-700 text-sm sm:text-base leading-relaxed">
-                                {selectedPost.content.map((paragraph, index) => (
-                                    <p key={index}>{paragraph}</p>
-                                ))}
+                                {selectedPost.content.map((paragraph, index) => {
+                                    if (paragraph.startsWith('## ')) {
+                                        return (
+                                            <h2 key={index} className="text-xl sm:text-2xl font-black text-slate-900 mt-8 mb-3 pt-4 border-t border-slate-200 flex items-center gap-2.5">
+                                                <span className="w-2 h-6 bg-blue-600 rounded-full inline-block"></span>
+                                                <span>{paragraph.replace(/^##\s+/, '')}</span>
+                                            </h2>
+                                        );
+                                    }
+                                    if (paragraph.startsWith('### ')) {
+                                        return (
+                                            <h3 key={index} className="text-lg font-bold text-blue-900 mt-6 mb-2">
+                                                {paragraph.replace(/^###\s+/, '')}
+                                            </h3>
+                                        );
+                                    }
+                                    if (paragraph.startsWith('• ') || paragraph.startsWith('- ')) {
+                                        return (
+                                            <div key={index} className="flex items-start gap-3 my-2 bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+                                                <CheckCircle2 size={16} className="text-blue-600 shrink-0 mt-0.5" />
+                                                <span className="text-slate-800 text-sm leading-relaxed">{paragraph.replace(/^[•\-]\s+/, '')}</span>
+                                            </div>
+                                        );
+                                    }
+                                    const matchNumber = paragraph.match(/^(\d+)\.\s+(.*)/);
+                                    if (matchNumber) {
+                                        return (
+                                            <div key={index} className="flex items-start gap-3.5 my-2.5 bg-blue-50/50 p-4 rounded-2xl border border-blue-100">
+                                                <span className="w-6 h-6 rounded-lg bg-blue-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
+                                                    {matchNumber[1]}
+                                                </span>
+                                                <span className="text-slate-800 text-sm font-medium leading-relaxed">{matchNumber[2]}</span>
+                                            </div>
+                                        );
+                                    }
+                                    return (
+                                        <p key={index} className="text-slate-700 text-sm sm:text-base leading-relaxed my-2">
+                                            {paragraph}
+                                        </p>
+                                    );
+                                })}
+                            </div>
+
+                            {/* Share this Article Bar */}
+                            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-4">
+                                <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+                                    <Share2 size={16} className="text-blue-600" />
+                                    <span>Share Publication:</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <a
+                                        href={`https://api.whatsapp.com/send?text=${encodeURIComponent(selectedPost.title + ' - ' + window.location.origin + '/blog?post=' + selectedPost.id)}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="p-2.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white transition flex items-center gap-1.5 text-xs font-bold"
+                                        title="Share on WhatsApp"
+                                    >
+                                        <MessageCircle size={15} /> WhatsApp
+                                    </a>
+                                    <a
+                                        href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(window.location.origin + '/blog?post=' + selectedPost.id)}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="p-2.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white transition flex items-center gap-1.5 text-xs font-bold"
+                                        title="Share on LinkedIn"
+                                    >
+                                        <Linkedin size={15} /> LinkedIn
+                                    </a>
+                                    <a
+                                        href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(selectedPost.title)}&url=${encodeURIComponent(window.location.origin + '/blog?post=' + selectedPost.id)}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="p-2.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-900 hover:text-white transition flex items-center gap-1.5 text-xs font-bold"
+                                        title="Share on X (Twitter)"
+                                    >
+                                        <Twitter size={15} /> X
+                                    </a>
+                                    <button
+                                        onClick={(e) => {
+                                            handleShare(selectedPost, e);
+                                            setCopiedPostId(selectedPost.id);
+                                            setTimeout(() => setCopiedPostId(null), 2000);
+                                        }}
+                                        className="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition flex items-center gap-1.5 text-xs font-bold shadow-xs"
+                                    >
+                                        {copiedPostId === selectedPost.id ? <Check size={15} className="text-emerald-600" /> : <Copy size={15} />}
+                                        {copiedPostId === selectedPost.id ? 'Copied' : 'Copy'}
+                                    </button>
+                                </div>
                             </div>
 
                             {/* Tags */}
-                            <div className="pt-4 border-t border-slate-100 flex flex-wrap gap-2">
+                            <div className="pt-2 flex flex-wrap gap-2">
                                 {selectedPost.tags.map(tag => (
                                     <span key={tag} className="text-[11px] font-semibold text-slate-600 bg-slate-100 px-3 py-1 rounded-lg">
                                         #{tag}
