@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { SEOHead } from '../../components/SEOHead';
 import { 
   Calculator, ArrowRight, CheckCircle2, ShieldCheck, 
-  HelpCircle, TrendingDown, DollarSign, Award, Phone, MessageSquare
+  HelpCircle, TrendingDown, DollarSign, Award, Phone, MessageSquare, Code, Copy, Check, X
 } from 'lucide-react';
 
 export const IncomeTaxCalculatorPage: React.FC = () => {
@@ -13,6 +13,16 @@ export const IncomeTaxCalculatorPage: React.FC = () => {
   const [hra, setHra] = useState<number>(100000);
   const [homeLoanInt, setHomeLoanInt] = useState<number>(0);
   const [nps, setNps] = useState<number>(50000);
+  const [showEmbedModal, setShowEmbedModal] = useState<boolean>(false);
+  const [embedCopied, setEmbedCopied] = useState<boolean>(false);
+
+  const embedSnippet = `<iframe src="https://snassociatesandco.com/embed/income-tax-calculator" width="100%" height="480" frameborder="0" style="border:none;border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,0.08);max-width:480px;display:block;margin:0 auto;"></iframe>\n<p style="font-size:12px;color:#64748b;text-align:center;margin-top:8px;">Free Income Tax Calculator powered by <a href="https://snassociatesandco.com" target="_blank" rel="noopener" style="color:#2563eb;text-decoration:underline;">SN Associates & Co - Chartered Accountants in Bangalore</a></p>`;
+
+  const copyEmbedSnippet = () => {
+    navigator.clipboard.writeText(embedSnippet);
+    setEmbedCopied(true);
+    setTimeout(() => setEmbedCopied(false), 2500);
+  };
 
   const calc = useMemo(() => {
     const gross = Math.max(0, grossIncome || 0);
@@ -107,8 +117,16 @@ export const IncomeTaxCalculatorPage: React.FC = () => {
       {/* Header */}
       <section className="bg-gradient-to-b from-slate-900 via-blue-950 to-slate-900 text-white pt-28 pb-16 px-6">
         <div className="max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-300 text-xs font-bold uppercase tracking-wider mb-6">
-            <Calculator size={14} /> Updated for FY 2025–26 (AY 2026–27)
+          <div className="flex flex-wrap items-center justify-center gap-3 mb-6">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-300 text-xs font-bold uppercase tracking-wider">
+              <Calculator size={14} /> Updated for FY 2025–26 (AY 2026–27)
+            </div>
+            <button
+              onClick={() => setShowEmbedModal(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold uppercase tracking-wider transition border border-white/20 cursor-pointer"
+            >
+              <Code size={13} /> Embed Tool
+            </button>
           </div>
           <h1 className="text-4xl md:text-5xl font-black tracking-tight mb-4">
             Old vs New <span className="text-blue-400">Income Tax Calculator</span>
@@ -323,6 +341,49 @@ export const IncomeTaxCalculatorPage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {/* Embed Modal for External Webmasters (Backlink Magnet) */}
+      {showEmbedModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 md:p-8 shadow-2xl border border-slate-200">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                  <Code size={18} />
+                </div>
+                <h3 className="font-extrabold text-lg text-slate-900">Embed Free Income Tax Calculator</h3>
+              </div>
+              <button
+                onClick={() => setShowEmbedModal(false)}
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <p className="text-xs text-slate-600 mb-4 leading-relaxed">
+              Add this free New vs Old Tax Regime Calculator to your financial website, HR portal, or blog. Copy the code below and paste it anywhere on your site:
+            </p>
+            <div className="bg-slate-900 rounded-2xl p-4 font-mono text-xs text-emerald-300 relative overflow-x-auto mb-6">
+              <pre className="whitespace-pre-wrap break-all">{embedSnippet}</pre>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <button
+                onClick={copyEmbedSnippet}
+                className="flex-1 py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider transition shadow-md flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {embedCopied ? <Check size={16} /> : <Copy size={16} />}
+                <span>{embedCopied ? 'Code Copied!' : 'Copy Embed Code'}</span>
+              </button>
+              <button
+                onClick={() => setShowEmbedModal(false)}
+                className="py-3 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs uppercase tracking-wider transition cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

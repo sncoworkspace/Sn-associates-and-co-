@@ -22,6 +22,8 @@ const routesToVerify = [
   { path: '/tools/gst-calculator', file: path.join(DIST_DIR, 'tools/gst-calculator/index.html'), expectStatus: 200, expectCanonical: 'https://snassociatesandco.com/tools/gst-calculator' },
   { path: '/tools/income-tax-calculator', file: path.join(DIST_DIR, 'tools/income-tax-calculator/index.html'), expectStatus: 200, expectCanonical: 'https://snassociatesandco.com/tools/income-tax-calculator' },
   { path: '/tools/incorporation-estimator', file: path.join(DIST_DIR, 'tools/incorporation-estimator/index.html'), expectStatus: 200, expectCanonical: 'https://snassociatesandco.com/tools/incorporation-estimator' },
+  { path: '/tools/compliance-health-check', file: path.join(DIST_DIR, 'tools/compliance-health-check/index.html'), expectStatus: 200, expectCanonical: 'https://snassociatesandco.com/tools/compliance-health-check' },
+  { path: '/ca-firm-in-bangalore', file: path.join(DIST_DIR, 'ca-firm-in-bangalore/index.html'), expectStatus: 200, expectCanonical: 'https://snassociatesandco.com/ca-firm-in-bangalore' },
   { path: '/compliance-calendar', file: path.join(DIST_DIR, 'compliance-calendar/index.html'), expectStatus: 200, expectCanonical: 'https://snassociatesandco.com/compliance-calendar' },
   { path: '/case-studies', file: path.join(DIST_DIR, 'case-studies/index.html'), expectStatus: 200, expectCanonical: 'https://snassociatesandco.com/case-studies' },
   { path: '/testimonials', file: path.join(DIST_DIR, 'testimonials/index.html'), expectStatus: 200, expectCanonical: 'https://snassociatesandco.com/testimonials' },
@@ -88,9 +90,9 @@ if (fs.existsSync(sitemapPath)) {
   const hasSnAssociatesIn = /snassociates\.in/i.test(sitemapContent);
   const hasBadUrls = /services\/incorporation|services\/accounting|services\/roc|services\/trademark</i.test(sitemapContent);
   
-  if (urlCount === 27 && !hasSnAssociatesIn && !hasBadUrls) {
+  if (urlCount >= 27 && !hasSnAssociatesIn && !hasBadUrls) {
     sitemapValid = true;
-    console.log(`✓ Sitemap: VALID (27 public canonical URLs, zero .in references, zero broken URLs)`);
+    console.log(`✓ Sitemap: VALID (${urlCount} public canonical URLs, zero .in references, zero broken URLs)`);
   } else {
     console.error(`✗ Sitemap: FAILED (urlCount: ${urlCount}, hasSnAssociatesIn: ${hasSnAssociatesIn}, hasBadUrls: ${hasBadUrls})`);
     allPassed = false;

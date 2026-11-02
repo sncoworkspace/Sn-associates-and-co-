@@ -64,6 +64,7 @@ const Footer: React.FC = () => {
                         <ul className="space-y-3">
                             {[
                                 { name: 'About Us', path: '/about' },
+                                { name: 'Bangalore CA Firm', path: '/ca-firm-in-bangalore' },
                                 { name: 'Compliance Calendar', path: '/compliance-calendar' },
                                 { name: 'Client Case Studies', path: '/case-studies' },
                                 { name: 'Resources & E-Books', path: '/resources' },
@@ -98,7 +99,8 @@ const Footer: React.FC = () => {
                                 { name: 'Startup India & 80-IAC Holiday', path: '/services/startup-india-msme' },
                                 { name: 'GST Slabs & ITC Calculator', path: '/tools/gst-calculator' },
                                 { name: 'Old vs New Tax Calculator', path: '/tools/income-tax-calculator' },
-                                { name: 'MCA Stamp Duty Estimator', path: '/tools/incorporation-estimator' }
+                                { name: 'MCA Stamp Duty Estimator', path: '/tools/incorporation-estimator' },
+                                { name: 'Statutory Health Check', path: '/tools/compliance-health-check' }
                             ].map((item) => (
                                 <li key={item.name}>
                                     <Link to={item.path} className="text-slate-400 hover:text-blue-400 transition-colors text-sm block truncate">

@@ -42,6 +42,14 @@ const StartupIndiaServices = lazy(() => import('./pages/service-pages/StartupInd
 const GstCalculatorPage = lazy(() => import('./pages/tools/GstCalculatorPage'));
 const IncomeTaxCalculatorPage = lazy(() => import('./pages/tools/IncomeTaxCalculatorPage'));
 const IncorporationEstimatorPage = lazy(() => import('./pages/tools/IncorporationEstimatorPage'));
+const ComplianceHealthCheckPage = lazy(() => import('./pages/tools/ComplianceHealthCheckPage'));
+
+// Programmatic Local SEO Authority Hubs
+const BangaloreCaPage = lazy(() => import('./pages/locations/BangaloreCaPage'));
+
+// Embeddable Link-Magnet Widgets
+const GstCalculatorEmbed = lazy(() => import('./pages/embed/GstCalculatorEmbed'));
+const IncomeTaxCalculatorEmbed = lazy(() => import('./pages/embed/IncomeTaxCalculatorEmbed'));
 
 // Compliance Calendar & Real Client Proof
 const ComplianceCalendar = lazy(() => import('./pages/ComplianceCalendar'));
@@ -105,6 +113,10 @@ const App: React.FC = () => {
             {/* Admin Route - No Layout */}
             <Route path="/admin" element={<AdminDashboard />} />
 
+            {/* Embeddable Link-Magnet Calculators - Standalone without Header/Footer */}
+            <Route path="/embed/gst-calculator" element={<GstCalculatorEmbed />} />
+            <Route path="/embed/income-tax-calculator" element={<IncomeTaxCalculatorEmbed />} />
+
             {/* Standard Routes */}
             <Route path="*" element={
               <Layout>
@@ -128,6 +140,10 @@ const App: React.FC = () => {
                     <Route path="/tools/gst-calculator" element={<GstCalculatorPage />} />
                     <Route path="/tools/income-tax-calculator" element={<IncomeTaxCalculatorPage />} />
                     <Route path="/tools/incorporation-estimator" element={<IncorporationEstimatorPage />} />
+                    <Route path="/tools/compliance-health-check" element={<ComplianceHealthCheckPage />} />
+
+                    {/* High-Intent Local Authority Hubs */}
+                    <Route path="/ca-firm-in-bangalore" element={<BangaloreCaPage />} />
 
                     {/* Compliance Hub & Client Proof */}
                     <Route path="/compliance-calendar" element={<ComplianceCalendar />} />

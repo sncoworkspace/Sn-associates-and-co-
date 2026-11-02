@@ -28,7 +28,7 @@ export const SEOHead: React.FC<SEOProps> = ({
     '@type': 'AccountingService',
     name: brand,
     image: 'https://snassociatesandco.com/logo.png',
-    '@Id': 'https://snassociatesandco.com',
+    '@id': 'https://snassociatesandco.com',
     url: 'https://snassociatesandco.com',
     telephone: '+91 7406581456',
     priceRange: '₹₝',

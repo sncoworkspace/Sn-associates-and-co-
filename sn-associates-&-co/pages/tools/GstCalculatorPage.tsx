@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { SEOHead } from '../../components/SEOHead';
 import { 
   Calculator, Receipt, ArrowRight, CheckCircle2, 
-  HelpCircle, RefreshCw, Copy, Check, Phone, MessageSquare
+  HelpCircle, RefreshCw, Copy, Check, Phone, MessageSquare, Code, X
 } from 'lucide-react';
 
 export const GstCalculatorPage: React.FC = () => {
@@ -12,6 +12,16 @@ export const GstCalculatorPage: React.FC = () => {
   const [isInclusive, setIsInclusive] = useState<boolean>(false);
   const [isInterState, setIsInterState] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
+  const [showEmbedModal, setShowEmbedModal] = useState<boolean>(false);
+  const [embedCopied, setEmbedCopied] = useState<boolean>(false);
+
+  const embedSnippet = `<iframe src="https://snassociatesandco.com/embed/gst-calculator" width="100%" height="520" frameborder="0" style="border:none;border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,0.08);max-width:480px;display:block;margin:0 auto;"></iframe>\n<p style="font-size:12px;color:#64748b;text-align:center;margin-top:8px;">Free GST Calculator powered by <a href="https://snassociatesandco.com" target="_blank" rel="noopener" style="color:#2563eb;text-decoration:underline;">SN Associates & Co - Chartered Accountants in Bangalore</a></p>`;
+
+  const copyEmbedSnippet = () => {
+    navigator.clipboard.writeText(embedSnippet);
+    setEmbedCopied(true);
+    setTimeout(() => setEmbedCopied(false), 2500);
+  };
 
   const rates = [0, 5, 12, 18, 28];
 
@@ -194,13 +204,23 @@ Calculated via SN Associates & Co (https://snassociatesandco.com/tools/gst-calcu
               <div>
                 <div className="flex items-center justify-between mb-6 pb-4 border-b border-white/10">
                   <span className="text-xs uppercase tracking-wider text-slate-300 font-bold">Calculation Results</span>
-                  <button
-                    onClick={copyBreakdown}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/10 hover:bg-white/20 rounded-lg text-xs font-medium transition-all"
-                  >
-                    {copied ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
-                    <span>{copied ? 'Copied!' : 'Copy'}</span>
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setShowEmbedModal(true)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 rounded-lg text-xs font-medium transition-all"
+                      title="Embed this calculator on your blog or website"
+                    >
+                      <Code size={13} />
+                      <span>Embed Tool</span>
+                    </button>
+                    <button
+                      onClick={copyBreakdown}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/10 hover:bg-white/20 rounded-lg text-xs font-medium transition-all"
+                    >
+                      {copied ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
+                      <span>{copied ? 'Copied!' : 'Copy'}</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-4 text-sm">
@@ -294,6 +314,49 @@ Calculated via SN Associates & Co (https://snassociatesandco.com/tools/gst-calcu
           </table>
         </div>
       </section>
+
+      {/* Embed Modal for External Webmasters (Backlink Magnet) */}
+      {showEmbedModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 md:p-8 shadow-2xl border border-slate-200">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center">
+                  <Code size={18} />
+                </div>
+                <h3 className="font-extrabold text-lg text-slate-900">Embed Free GST Calculator</h3>
+              </div>
+              <button
+                onClick={() => setShowEmbedModal(false)}
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <p className="text-xs text-slate-600 mb-4 leading-relaxed">
+              Add this free, responsive GST Calculator to your blog, student portal, or financial website. Copy the code below and paste it anywhere on your site:
+            </p>
+            <div className="bg-slate-900 rounded-2xl p-4 font-mono text-xs text-blue-300 relative overflow-x-auto mb-6">
+              <pre className="whitespace-pre-wrap break-all">{embedSnippet}</pre>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <button
+                onClick={copyEmbedSnippet}
+                className="flex-1 py-3 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase tracking-wider transition shadow-md flex items-center justify-center gap-2"
+              >
+                {embedCopied ? <Check size={16} /> : <Copy size={16} />}
+                <span>{embedCopied ? 'Code Copied!' : 'Copy Embed Code'}</span>
+              </button>
+              <button
+                onClick={() => setShowEmbedModal(false)}
+                className="py-3 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs uppercase tracking-wider transition"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

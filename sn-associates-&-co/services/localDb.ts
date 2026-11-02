@@ -11,8 +11,8 @@ import { fallbackServices } from '../data/serviceData';
 /**
  * URLs are now managed through centralized config or APIClient.
  */
-const FORMSPREE_URL = "https://formspree.io/f/xvzprqlw";
-const GOOGLE_SHEETS_URL = "";
+const FORMSPREE_URL: string = "https://formspree.io/f/xvzprqlw";
+const GOOGLE_SHEETS_URL: string = "";
 
 // Internal helper to send notifications to Google Sheets and Email
 const sendNotification = async (type: string, data: any) => {

@@ -297,6 +297,44 @@ const PUBLIC_ROUTES = [
     ]
   },
   {
+    path: '/tools/compliance-health-check',
+    title: 'Startup & MSME Compliance Health Check | Free Diagnostic Tool',
+    description: 'Assess your business statutory compliance in 60 seconds. Instant audit score across GST ITC, MSME Section 43B(h), TDS, and ROC filings with penalty prevention roadmap.',
+    canonical: 'https://snassociatesandco.com/tools/compliance-health-check',
+    h1: 'Startup & MSME Statutory Compliance Health Check',
+    category: 'Tools',
+    schemaType: 'WebApplication',
+    details: [
+      'Take a 60-second interactive diagnostic assessment designed by practicing Chartered Accountants to evaluate your entity\'s statutory risk exposure.',
+      'Audits GST 2B vs 3B ITC mismatches, MSME Section 43B(h) 45-day payment adherence, MCA annual return status, and Advance Tax liability.'
+    ],
+    features: [
+      'Instant Diagnostic Score (0-100) with Risk Classification',
+      'Actionable Penalty Prevention & Notice Risk Analysis',
+      'Covers DRC-01C, Section 43B(h) profit disallowance, and DIN freeze risks',
+      'Free 15-Minute Senior CA Consultation Roadmap'
+    ]
+  },
+  {
+    path: '/ca-firm-in-bangalore',
+    title: 'Top Chartered Accountant (CA) Firm in Bangalore | SN Associates & Co',
+    description: 'Leading CA firm in Bangalore specializing in Startup Incorporation, GST, Corporate Tax Audit, Virtual CFO & Legal Advisory. Electronic City, Koramangala & Whitefield.',
+    canonical: 'https://snassociatesandco.com/ca-firm-in-bangalore',
+    h1: 'Leading Chartered Accountant (CA) Firm in Bangalore',
+    category: 'Local',
+    schemaType: 'AccountingService',
+    details: [
+      'Premier Chartered Accountancy and Corporate Advisory firm headquartered in Electronic City, Bangalore, serving 500+ startups, IT enterprises, and MSMEs across Karnataka.',
+      'Full-spectrum corporate tax planning, statutory audits under Companies Act 2013, GST compliance, transfer pricing, and ROC Bangalore liaison.'
+    ],
+    features: [
+      'Dedicated Electronic City, Koramangala & Whitefield Startup Practice',
+      'Over 500+ Corporate Clients & 10+ Years of Verified Practice',
+      'ROC Karnataka (Kendriya Sadan) & Commercial Tax Direct Liaison',
+      'Comprehensive Tax, Legal, Compliance & Virtual CFO under One Roof'
+    ]
+  },
+  {
     path: '/compliance-calendar',
     title: 'Statutory & Tax Compliance Calendar 2025-26 | Due Dates Tracker',
     description: 'Never miss a statutory deadline. Complete calendar of GST, Income Tax, TDS, ROC, and Advance Tax due dates for FY 2025-26.',
