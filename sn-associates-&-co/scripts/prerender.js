@@ -579,6 +579,146 @@ const PUBLIC_ROUTES = [
       'Instant Digital Delivery for Educational Guides',
       'Bangalore, Karnataka Legal Jurisdiction'
     ]
+  },
+  // Target URL 1: Dedicated Trademark Service Hub
+  {
+    path: '/services/trademark',
+    title: 'Trademark Registration & Brand Protection Services Bangalore | SN Associates & Co',
+    description: 'Fast online trademark filing, TM search across 45 classes, logo protection, and objection hearing defense by corporate advocates in Bangalore.',
+    canonical: 'https://snassociatesandco.com/services/trademark',
+    h1: 'Trademark Registration & Brand IP Protection in India',
+    category: 'Services',
+    schemaType: 'Service',
+    details: [
+      'Protect your brand name, logo, slogan, and intellectual property across India with statutory trademark registration.',
+      'Complete Nice Classification search, pre-filing conflict assessment, same-day filing for immediate ™ symbol usage, and defense against examiner objections.'
+    ],
+    features: [
+      'Pre-Filing Clearance & Conflict Search across 45 Classes',
+      'Same-Day TM Application Filing on IP India Portal',
+      'Objection Response & Hearing Representation',
+      '10-Year Trademark Renewal & Portfolio Management'
+    ]
+  },
+  // Target URL 5: SIDBI Venture Debt & Fund of Funds Documentation
+  {
+    path: '/startup-loans/sidbi-venture-debt-fund-of-funds-documentation',
+    title: 'SIDBI Venture Debt & Fund of Funds Documentation | SN Associates & Co',
+    description: 'Statutory documentation, financial due diligence, and loan application advisory for SIDBI venture debt, CGTMSE credit guarantee, and Fund of Funds for Startups (FFS).',
+    canonical: 'https://snassociatesandco.com/startup-loans/sidbi-venture-debt-fund-of-funds-documentation',
+    h1: 'SIDBI Venture Debt & Startup Fund of Funds Documentation',
+    category: 'Startup Finance',
+    schemaType: 'Service',
+    details: [
+      'End-to-end statutory and financial documentation for early-stage and growth startups applying for SIDBI venture debt, CGTMSE-backed credit facilities, and government Fund of Funds schemes.',
+      'Preparation of comprehensive Information Memorandums, CMA data, financial projections, promoter compliance disclosures, and statutory CA certifications.'
+    ],
+    features: [
+      'SIDBI Venture Debt Application Structuring',
+      'Fund of Funds for Startups (FFS) Statutory Review',
+      'CMA Data & 5-Year Cash Flow Financial Modeling',
+      'Statutory CA Net Worth & Due Diligence Certification'
+    ]
+  },
+  // Target URL 6: Whitefield Location Authority Hub
+  {
+    path: '/locations/whitefield',
+    title: 'Top Chartered Accountant (CA) & Legal Advisory in Whitefield Bangalore | SN Associates & Co',
+    description: 'Expert CA and corporate legal consultants for IT enterprises, GCCs, and tech startups in Whitefield, Outer Ring Road, and ITPL Bangalore.',
+    canonical: 'https://snassociatesandco.com/locations/whitefield',
+    h1: 'Chartered Accountants & Legal Consultants in Whitefield, Bangalore',
+    category: 'Local Advisory',
+    schemaType: 'AccountingService',
+    details: [
+      'Specialized corporate accounting, tax audit, transfer pricing, and statutory legal consulting for businesses operating in Whitefield, EPIP Zone, ITPL, and Outer Ring Road corridors.',
+      'Supporting multinational subsidiaries, software exporters under STPI/SEZ, and fast-scaling tech companies with zero-penalty statutory compliance.'
+    ],
+    features: [
+      'Dedicated Whitefield & ITPL Corporate Advisory Team',
+      'Cross-Border DTAA & Form 15CA/CB Withholding Tax Filing',
+      'Statutory Company Audits under Companies Act 2013',
+      '0% GST Export LUT Advisory & Refund Processing'
+    ]
+  },
+  // Target URL 7: Peenya Industrial Area Location Hub
+  {
+    path: '/locations/peenya-industrial-area',
+    title: 'Chartered Accountants & Tax Consultants in Peenya Industrial Area | SN Associates & Co',
+    description: 'Dedicated CA, GST, factory compliance, and corporate tax advisory for manufacturing, engineering, and MSME units in Peenya Industrial Estate Bangalore.',
+    canonical: 'https://snassociatesandco.com/locations/peenya-industrial-area',
+    h1: 'Chartered Accountants for Peenya Industrial Area, Bangalore',
+    category: 'Local Advisory',
+    schemaType: 'AccountingService',
+    details: [
+      'On-ground chartered accountancy and statutory tax advisory for manufacturing enterprises, engineering firms, precision fabrication units, and MSMEs across Peenya Industrial Area Stages 1-4.',
+      'Expertise in Section 43B(h) MSME payment compliance, factory GST ITC optimization, inverted duty refund claims, and statutory audit representation.'
+    ],
+    features: [
+      'Specialized Manufacturing & MSME Industrial Practice',
+      'Section 43B(h) 45-Day Supplier Compliance Governance',
+      'Inverted Duty Structure GST Refund Processing',
+      'Statutory Stock Audit & Factory Asset Verification'
+    ]
+  },
+  // Target URL 8: Electronic City Headquarters Location Hub
+  {
+    path: '/locations/electronic-city',
+    title: 'Chartered Accountants (CA) & Corporate Lawyers in Electronic City Bangalore | SN Associates & Co',
+    description: 'Headquarters practice in Electronic City Phase 1 & 2. Comprehensive CA services, startup company registration, GST filing, and corporate legal contracts.',
+    canonical: 'https://snassociatesandco.com/locations/electronic-city',
+    h1: 'Chartered Accountants & Legal Advisory Headquarters in Electronic City',
+    category: 'Local Advisory',
+    schemaType: 'AccountingService',
+    details: [
+      'Headquartered in Electronic City, Bangalore, SN Associates & Co delivers high-touch chartered accountancy, corporate tax, and statutory legal solutions to 500+ enterprises.',
+      'Centrally situated to serve Electronic City Phase 1, Phase 2, Bettadasanapura, Doddathoguru, and Begur industrial & IT corridors.'
+    ],
+    features: [
+      'Corporate Headquarters at Bettadasanapura Main Road',
+      'Fast 7-Day SPICe+ Private Limited & LLP Incorporation',
+      'Monthly GST Return Filing & Dedicated Relationship Manager',
+      'Virtual CFO & On-Site Statutory Audit Support'
+    ]
+  },
+  // Target URL 9: Venture Legal Agreements Hub
+  {
+    path: '/venture-legal/term-sheet-sha-ssa-safe-note-drafting-review',
+    title: 'Startup Term Sheet, SHA, SSA & SAFE Note Drafting & Review | SN Associates & Co',
+    description: 'Corporate advocates specializing in founder-friendly fundraising agreements: Term Sheets, Shareholders Agreements (SHA), Share Subscription Agreements (SSA), and iSAFE notes.',
+    canonical: 'https://snassociatesandco.com/venture-legal/term-sheet-sha-ssa-safe-note-drafting-review',
+    h1: 'Startup Investment Agreements: Term Sheet, SHA, SSA & SAFE Notes',
+    category: 'Venture Legal',
+    schemaType: 'Service',
+    details: [
+      'Protect founders and company control during angel, pre-seed, seed, and Series A fundraising rounds with robust, customized venture capital contracts.',
+      'Specialized drafting and adversarial clause negotiation covering liquidation preference, anti-dilution, ROFR, drag-along/tag-along rights, and ESOP pool carveouts.'
+    ],
+    features: [
+      'Founder-Friendly Term Sheet Review & Advisory',
+      'Shareholders Agreement (SHA) & Share Subscription Agreement (SSA) Drafting',
+      'iSAFE (India SAFE) & Convertible Note Structuring',
+      'CapTable Dilution Simulation & Governance Rights Protection'
+    ]
+  },
+  // Target URL 11: DPDP Act 2023 & Privacy Audit Hub
+  {
+    path: '/corporate-compliance/dpdp-act-2023-ai-saas-privacy-compliance-audit',
+    title: 'DPDP Act 2023 & AI/SaaS Data Privacy Compliance Audit | SN Associates & Co',
+    description: 'Comprehensive statutory audit and legal advisory for Digital Personal Data Protection (DPDP) Act 2023 compliance, AI training consent, and SaaS privacy policies.',
+    canonical: 'https://snassociatesandco.com/corporate-compliance/dpdp-act-2023-ai-saas-privacy-compliance-audit',
+    h1: 'DPDP Act 2023 & AI / SaaS Privacy Compliance Audit',
+    category: 'Corporate Compliance',
+    schemaType: 'Service',
+    details: [
+      'Ensure your SaaS product, AI platform, or digital enterprise complies with India\'s Digital Personal Data Protection (DPDP) Act, 2023 and Consumer Protection E-Commerce Rules.',
+      'Conduct full-scope Data Protection Impact Assessments (DPIA), design compliant consent architectures, draft statutory privacy policies, and structure Data Fiduciary governance.'
+    ],
+    features: [
+      'Comprehensive DPDP Act 2023 Gap Analysis & Readiness Audit',
+      'Consent Architecture & Notice Mechanism Drafting for AI / SaaS',
+      'Data Protection Officer (DPO) & Grievance Redressal Setup',
+      'Cross-Border Data Transfer Contracts & Vendor Due Diligence'
+    ]
   }
 ];
 

@@ -1,6 +1,13 @@
+# ==============================================================================
+# R1: PROTOCOL & DOMAIN CANONICAL NORMALIZATION (301 Direct Apex HTTPS)
+# Direct 1-hop 301 redirects preventing redirect chains or loops
+# ==============================================================================
+http://snassociatesandco.com/*       https://snassociatesandco.com/:splat 301!
+http://www.snassociatesandco.com/*   https://snassociatesandco.com/:splat 301!
+https://www.snassociatesandco.com/*  https://snassociatesandco.com/:splat 301!
+
 # 301 Permanent Redirects for legacy / broken routes
 /services/incorporation /services/company-registration 301
-/services/trademark /services/trademark-registration 301
 /services/accounting /services 301
 /services/roc /services 301
 /academy /snac-academy 301

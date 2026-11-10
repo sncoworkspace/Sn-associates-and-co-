@@ -3,15 +3,31 @@
   command = "npm run build"
   functions = "netlify/functions"
 
+# ==============================================================================
+# R1: PROTOCOL & DOMAIN CANONICAL NORMALIZATION (301 Direct Apex HTTPS)
+# ==============================================================================
+[[redirects]]
+  from = "http://snassociatesandco.com/*"
+  to = "https://snassociatesandco.com/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://www.snassociatesandco.com/*"
+  to = "https://snassociatesandco.com/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://www.snassociatesandco.com/*"
+  to = "https://snassociatesandco.com/:splat"
+  status = 301
+  force = true
+
 # 301 Permanent Redirects for legacy / broken routes
 [[redirects]]
   from = "/services/incorporation"
   to = "/services/company-registration"
-  status = 301
-
-[[redirects]]
-  from = "/services/trademark"
-  to = "/services/trademark-registration"
   status = 301
 
 [[redirects]]

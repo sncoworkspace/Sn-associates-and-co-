@@ -40,6 +40,12 @@
     <priority>0.95</priority>
   </url>
   <url>
+    <loc>https://snassociatesandco.com/services/trademark</loc>
+    <lastmod>2026-11-10</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
     <loc>https://snassociatesandco.com/services/trademark-registration</loc>
     <lastmod>2026-09-24</lastmod>
     <changefreq>weekly</changefreq>
@@ -50,6 +56,46 @@
     <lastmod>2026-09-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
+  </url>
+
+  <!-- Specialized Venture & Corporate Compliance Hubs -->
+  <url>
+    <loc>https://snassociatesandco.com/startup-loans/sidbi-venture-debt-fund-of-funds-documentation</loc>
+    <lastmod>2026-11-10</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+  </url>
+  <url>
+    <loc>https://snassociatesandco.com/venture-legal/term-sheet-sha-ssa-safe-note-drafting-review</loc>
+    <lastmod>2026-11-10</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+  </url>
+  <url>
+    <loc>https://snassociatesandco.com/corporate-compliance/dpdp-act-2023-ai-saas-privacy-compliance-audit</loc>
+    <lastmod>2026-11-10</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <!-- High-Intent Local Authority Hubs -->
+  <url>
+    <loc>https://snassociatesandco.com/locations/whitefield</loc>
+    <lastmod>2026-11-10</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+  </url>
+  <url>
+    <loc>https://snassociatesandco.com/locations/peenya-industrial-area</loc>
+    <lastmod>2026-11-10</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+  </url>
+  <url>
+    <loc>https://snassociatesandco.com/locations/electronic-city</loc>
+    <lastmod>2026-11-10</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
   </url>
 
   <!-- Category & Domain Service Routes -->

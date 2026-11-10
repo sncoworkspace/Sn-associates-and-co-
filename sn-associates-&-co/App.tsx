@@ -36,7 +36,11 @@ const CompanyRegistration = lazy(() => import('./pages/service-pages/CompanyRegi
 const GstServices = lazy(() => import('./pages/service-pages/GstServices'));
 const IncomeTaxServices = lazy(() => import('./pages/service-pages/IncomeTaxServices'));
 const TrademarkServices = lazy(() => import('./pages/service-pages/TrademarkServices'));
+const TrademarkOverviewPage = lazy(() => import('./pages/service-pages/TrademarkOverviewPage'));
 const StartupIndiaServices = lazy(() => import('./pages/service-pages/StartupIndiaServices'));
+const SidbiVentureDebtPage = lazy(() => import('./pages/service-pages/SidbiVentureDebtPage'));
+const VentureLegalPage = lazy(() => import('./pages/service-pages/VentureLegalPage'));
+const DpdpAuditPage = lazy(() => import('./pages/service-pages/DpdpAuditPage'));
 
 // Interactive Statutory & Tax Calculator Tools
 const GstCalculatorPage = lazy(() => import('./pages/tools/GstCalculatorPage'));
@@ -46,6 +50,9 @@ const ComplianceHealthCheckPage = lazy(() => import('./pages/tools/ComplianceHea
 
 // Programmatic Local SEO Authority Hubs
 const BangaloreCaPage = lazy(() => import('./pages/locations/BangaloreCaPage'));
+const WhitefieldCaPage = lazy(() => import('./pages/locations/WhitefieldCaPage'));
+const PeenyaIndustrialCaPage = lazy(() => import('./pages/locations/PeenyaIndustrialCaPage'));
+const ElectronicCityCaPage = lazy(() => import('./pages/locations/ElectronicCityCaPage'));
 
 // Embeddable Link-Magnet Widgets
 const GstCalculatorEmbed = lazy(() => import('./pages/embed/GstCalculatorEmbed'));
@@ -130,11 +137,17 @@ const App: React.FC = () => {
                     <Route path="/services/gst" element={<Services />} />
 
                     {/* Dedicated High-Value Statutory Service Pages */}
+                    <Route path="/services/trademark" element={<TrademarkOverviewPage />} />
                     <Route path="/services/company-registration" element={<CompanyRegistration />} />
                     <Route path="/services/gst-registration-filing" element={<GstServices />} />
                     <Route path="/services/income-tax-filing" element={<IncomeTaxServices />} />
                     <Route path="/services/trademark-registration" element={<TrademarkServices />} />
                     <Route path="/services/startup-india-msme" element={<StartupIndiaServices />} />
+
+                    {/* Specialized Venture & Corporate Compliance Hubs */}
+                    <Route path="/startup-loans/sidbi-venture-debt-fund-of-funds-documentation" element={<SidbiVentureDebtPage />} />
+                    <Route path="/venture-legal/term-sheet-sha-ssa-safe-note-drafting-review" element={<VentureLegalPage />} />
+                    <Route path="/corporate-compliance/dpdp-act-2023-ai-saas-privacy-compliance-audit" element={<DpdpAuditPage />} />
 
                     {/* Interactive Financial & Statutory Tools */}
                     <Route path="/tools/gst-calculator" element={<GstCalculatorPage />} />
@@ -144,6 +157,9 @@ const App: React.FC = () => {
 
                     {/* High-Intent Local Authority Hubs */}
                     <Route path="/ca-firm-in-bangalore" element={<BangaloreCaPage />} />
+                    <Route path="/locations/whitefield" element={<WhitefieldCaPage />} />
+                    <Route path="/locations/peenya-industrial-area" element={<PeenyaIndustrialCaPage />} />
+                    <Route path="/locations/electronic-city" element={<ElectronicCityCaPage />} />
 
                     {/* Compliance Hub & Client Proof */}
                     <Route path="/compliance-calendar" element={<ComplianceCalendar />} />
