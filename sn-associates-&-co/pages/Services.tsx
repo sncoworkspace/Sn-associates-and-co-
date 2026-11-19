@@ -45,13 +45,107 @@ const categoryBadgeColorMap: Record<string, { bg: string; text: string; border: 
   'VALUATION SERVICES': { bg: 'bg-emerald-50 text-emerald-800', text: 'text-emerald-800', border: 'border-emerald-100' }
 };
 
+interface ServiceCardProps {
+  service: MarketplaceService;
+  badgeStyle: { bg: string; text: string; border: string };
+  onOpenDetails: (svc: MarketplaceService) => void;
+}
+
+const ServiceCard = React.memo<ServiceCardProps>(({ service, badgeStyle, onOpenDetails }) => {
+  return (
+    <div
+      className="bg-white rounded-2xl border border-slate-200/90 hover:border-blue-300 hover:shadow-lg transition-all duration-300 flex flex-col justify-between p-5 group relative"
+    >
+      {/* Top Bar: Category Badge & Popular tag */}
+      <div>
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <span
+            className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border ${badgeStyle.bg} ${badgeStyle.border}`}
+          >
+            {service.categoryKey.toLowerCase()}
+          </span>
+          {service.popular && (
+            <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+              ★ Popular
+            </span>
+          )}
+        </div>
+
+        {/* Title */}
+        <h3
+          onClick={() => onOpenDetails(service)}
+          className="font-heading font-bold text-slate-900 group-hover:text-blue-600 transition-colors text-sm sm:text-[15px] leading-snug cursor-pointer line-clamp-2 min-h-[2.6rem]"
+        >
+          {service.name}
+        </h3>
+
+        {/* Description - high contrast text-slate-600 */}
+        <p className="text-xs text-slate-600 mt-2.5 line-clamp-3 leading-relaxed">
+          {service.description}
+        </p>
+      </div>
+
+      {/* Bottom Section: Rating, Price, Fee Note & Action Buttons */}
+      <div className="pt-4 mt-4 border-t border-slate-100">
+        {/* Rating & Turnaround */}
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-1 text-amber-500 text-xs font-semibold">
+            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+            <span>{service.rating}</span>
+            <span className="text-slate-500 font-normal text-[11px]">({service.reviewCount})</span>
+          </div>
+          <div className="flex items-center gap-1 text-[11px] text-slate-600 font-medium">
+            <Clock className="w-3 h-3 text-slate-500" />
+            <span>{service.turnaround}</span>
+          </div>
+        </div>
+
+        {/* Service Feature / Assurance Badge */}
+        <div className="mb-3.5 flex items-center justify-between py-1.5 px-3 rounded-xl bg-slate-50 border border-slate-100">
+          <span className="text-[11px] font-semibold text-slate-700 flex items-center gap-1.5">
+            <CheckCircle2 className="w-3.5 h-3.5 text-blue-600" />
+            <span>CA Verified</span>
+          </span>
+          <span className="text-[11px] font-semibold text-blue-600">
+            Assistance Included
+          </span>
+        </div>
+
+        {/* CTAs */}
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            onClick={() => onOpenDetails(service)}
+            className="w-full py-2 px-3 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors text-center"
+          >
+            Details
+          </button>
+
+          <button
+            onClick={() => onOpenDetails(service)}
+            className="w-full py-2 px-3 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors flex items-center justify-center gap-1 shadow-sm shadow-blue-500/10"
+          >
+            <span>Request</span>
+            <ArrowRight className="w-3 h-3" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+});
+
+ServiceCard.displayName = 'ServiceCard';
+
+const INITIAL_VISIBLE_COUNT = 24;
+
 const Services: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [services] = useState<MarketplaceService[]>(MARKETPLACE_SERVICES);
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const deferredSearchQuery = React.useDeferredValue(searchQuery);
   const [sortBy, setSortBy] = useState<string>('popular');
+  const [visibleCount, setVisibleCount] = useState<number>(INITIAL_VISIBLE_COUNT);
   const [selectedService, setSelectedService] = useState<MarketplaceService | null>(null);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   
@@ -75,6 +169,21 @@ const Services: React.FC = () => {
     }
   }, [location.pathname]);
 
+  // Reset pagination when category, search query or sort order changes
+  useEffect(() => {
+    setVisibleCount(INITIAL_VISIBLE_COUNT);
+  }, [activeCategory, deferredSearchQuery, sortBy]);
+
+  // Pre-calculate category counts once to avoid 14 array scans on every render
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (let i = 0; i < services.length; i++) {
+      const slug = services[i].categorySlug;
+      counts[slug] = (counts[slug] || 0) + 1;
+    }
+    return counts;
+  }, [services]);
+
   const scrollCategory = (direction: 'left' | 'right') => {
     if (categoryScrollRef.current) {
       const scrollAmount = direction === 'left' ? -250 : 250;
@@ -82,7 +191,7 @@ const Services: React.FC = () => {
     }
   };
 
-  // Filter & Sort
+  // Filter & Sort using deferred search query
   const filteredAndSortedServices = useMemo(() => {
     let result = services.filter((svc) => {
       // Category filter
@@ -90,8 +199,8 @@ const Services: React.FC = () => {
         return false;
       }
       // Search filter
-      if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase();
+      if (deferredSearchQuery.trim()) {
+        const query = deferredSearchQuery.toLowerCase();
         const matchTitle = svc.name.toLowerCase().includes(query);
         const matchDesc = svc.description.toLowerCase().includes(query);
         const matchCat = svc.category.toLowerCase().includes(query);
@@ -110,12 +219,21 @@ const Services: React.FC = () => {
     }
 
     return result;
-  }, [services, activeCategory, searchQuery, sortBy]);
+  }, [services, activeCategory, deferredSearchQuery, sortBy]);
 
-  const handleOpenDetails = (svc: MarketplaceService) => {
+  // Visible subset for instant 60 FPS rendering
+  const visibleServices = useMemo(() => {
+    // If a specific category is chosen and has <= 24 items, show all immediately
+    if (activeCategory !== 'all') {
+      return filteredAndSortedServices;
+    }
+    return filteredAndSortedServices.slice(0, visibleCount);
+  }, [filteredAndSortedServices, activeCategory, visibleCount]);
+
+  const handleOpenDetails = React.useCallback((svc: MarketplaceService) => {
     setSelectedService(svc);
     setIsModalOpen(true);
-  };
+  }, []);
 
   const handleQuickInquiry = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -309,7 +427,7 @@ const Services: React.FC = () => {
 
               {/* Specific Categories */}
               {SERVICE_CATEGORIES.map((cat) => {
-                const count = services.filter((s) => s.categorySlug === cat.slug).length;
+                const count = categoryCounts[cat.slug] || 0;
                 const isActive = activeCategory === cat.slug;
                 const IconComponent = categoryIconMap[cat.icon] || Building2;
 
@@ -399,96 +517,52 @@ const Services: React.FC = () => {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-            {filteredAndSortedServices.map((service) => {
-              const badgeStyle = categoryBadgeColorMap[service.categoryKey] || {
-                bg: 'bg-blue-50 text-blue-700',
-                border: 'border-blue-100',
-                text: 'text-blue-700'
-              };
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              {visibleServices.map((service) => {
+                const badgeStyle = categoryBadgeColorMap[service.categoryKey] || {
+                  bg: 'bg-blue-50 text-blue-700',
+                  border: 'border-blue-100',
+                  text: 'text-blue-700'
+                };
 
-              return (
-                <div
-                  key={service.id}
-                  className="bg-white rounded-2xl border border-slate-200/90 hover:border-blue-300 hover:shadow-lg transition-all duration-300 flex flex-col justify-between p-5 group relative"
-                >
-                  {/* Top Bar: Category Badge & Popular tag */}
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-3">
-                      <span
-                        className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border ${badgeStyle.bg} ${badgeStyle.border}`}
-                      >
-                        {service.categoryKey.toLowerCase()}
-                      </span>
-                      {service.popular && (
-                        <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full flex items-center gap-1">
-                          ★ Popular
-                        </span>
-                      )}
-                    </div>
+                return (
+                  <ServiceCard
+                    key={service.id}
+                    service={service}
+                    badgeStyle={badgeStyle}
+                    onOpenDetails={handleOpenDetails}
+                  />
+                );
+              })}
+            </div>
 
-                    {/* Title */}
-                    <h3
-                      onClick={() => handleOpenDetails(service)}
-                      className="font-heading font-bold text-slate-900 group-hover:text-blue-600 transition-colors text-sm sm:text-[15px] leading-snug cursor-pointer line-clamp-2 min-h-[2.6rem]"
-                    >
-                      {service.name}
-                    </h3>
-
-                    {/* Description */}
-                    <p className="text-xs text-slate-500 mt-2.5 line-clamp-3 leading-relaxed">
-                      {service.description}
-                    </p>
-                  </div>
-
-                  {/* Bottom Section: Rating, Price, Fee Note & Action Buttons */}
-                  <div className="pt-4 mt-4 border-t border-slate-100">
-                    {/* Rating */}
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-1 text-amber-500 text-xs font-semibold">
-                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                        <span>{service.rating}</span>
-                        <span className="text-slate-400 font-normal text-[11px]">({service.reviewCount})</span>
-                      </div>
-                      <div className="flex items-center gap-1 text-[11px] text-slate-500 font-medium">
-                        <Clock className="w-3 h-3 text-slate-400" />
-                        <span>{service.turnaround}</span>
-                      </div>
-                    </div>
-
-                    {/* Service Feature / Assurance Badge */}
-                    <div className="mb-3.5 flex items-center justify-between py-1.5 px-3 rounded-xl bg-slate-50 border border-slate-100">
-                      <span className="text-[11px] font-semibold text-slate-700 flex items-center gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-blue-600" />
-                        <span>CA Verified</span>
-                      </span>
-                      <span className="text-[11px] font-semibold text-blue-600">
-                        Assistance Included
-                      </span>
-                    </div>
-
-                    {/* CTAs */}
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        onClick={() => handleOpenDetails(service)}
-                        className="w-full py-2 px-3 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors text-center"
-                      >
-                        Details
-                      </button>
-
-                      <button
-                        onClick={() => handleOpenDetails(service)}
-                        className="w-full py-2 px-3 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors flex items-center justify-center gap-1 shadow-sm shadow-blue-500/10"
-                      >
-                        <span>Request</span>
-                        <ArrowRight className="w-3 h-3" />
-                      </button>
-                    </div>
-                  </div>
+            {/* Progressive Loading / Pagination Bar */}
+            {visibleServices.length < filteredAndSortedServices.length && (
+              <div className="mt-12 text-center flex flex-col items-center justify-center gap-3">
+                <p className="text-xs text-slate-600 font-medium">
+                  Showing <span className="font-bold text-slate-900">{visibleServices.length}</span> of <span className="font-bold text-slate-900">{filteredAndSortedServices.length}</span> verified services
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount((prev) => Math.min(prev + 24, filteredAndSortedServices.length))}
+                    className="px-6 py-3 bg-white hover:bg-slate-50 text-blue-600 border-2 border-blue-600 font-bold text-xs sm:text-sm rounded-xl transition-all shadow-sm hover:shadow active:scale-95 flex items-center gap-2"
+                  >
+                    <span>Load More Services (+24)</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount(filteredAndSortedServices.length)}
+                    className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm rounded-xl transition-all shadow-md shadow-blue-600/20 active:scale-95"
+                  >
+                    Show All {filteredAndSortedServices.length} Services
+                  </button>
                 </div>
-              );
-            })}
-          </div>
+              </div>
+            )}
+          </>
         )}
       </section>
 
@@ -598,7 +672,7 @@ const Services: React.FC = () => {
               <h3 className="text-sm font-bold text-slate-900 mb-1">
                 Request Instant Callback for this Service
               </h3>
-              <p className="text-xs text-slate-500 mb-4">
+              <p className="text-xs text-slate-600 mb-4">
                 Leave your contact details and our Senior CA team in Bangalore will get in touch within 15 minutes.
               </p>
 

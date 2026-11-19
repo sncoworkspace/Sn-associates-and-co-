@@ -109,14 +109,14 @@ const Store: React.FC = () => {
                     <div className="flex text-amber-400">
                       <Star size={10} fill="currentColor" />
                     </div>
-                    <span className="text-[10px] text-slate-400">({product.students || 0} Learners)</span>
+                    <span className="text-[10px] text-slate-500">({product.students || 0} Learners)</span>
                   </div>
 
                   <div className="mt-auto pt-4 border-t border-slate-100 flex items-center justify-between">
                     <div>
                       <span className="text-xl font-black text-slate-900">₹{product.price}</span>
                       {product.originalPrice > product.price && (
-                        <span className="text-xs text-slate-400 line-through ml-2">₹{product.originalPrice}</span>
+                        <span className="text-xs text-slate-500 line-through ml-2">₹{product.originalPrice}</span>
                       )}
                     </div>
                     <div className="bg-slate-100 p-2 rounded-xl group-hover:bg-blue-600 group-hover:text-white transition-all">
@@ -127,7 +127,7 @@ const Store: React.FC = () => {
               </Link>
             ))}
             {filteredProducts.length === 0 && (
-              <div className="col-span-full py-20 text-center text-slate-400 font-bold">No products available in this category.</div>
+              <div className="col-span-full py-20 text-center text-slate-600 font-bold">No products available in this category.</div>
             )}
           </div>
         )}

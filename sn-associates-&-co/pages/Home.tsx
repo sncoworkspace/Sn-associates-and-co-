@@ -287,8 +287,8 @@ const Home: React.FC = () => {
                 decoding={index === 0 ? 'sync' : 'async'}
                 className="w-full h-full object-cover"
               />
-              {/* Gradient Overlay for Text Readability */}
-              <div className="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-900/80 to-slate-900/40 backdrop-blur-[2px]"></div>
+              {/* Gradient Overlay for Text Readability - deep high-contrast scrim */}
+              <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/90 to-slate-900/80 backdrop-blur-[2px]"></div>
             </div>
           );
         })}
@@ -304,13 +304,13 @@ const Home: React.FC = () => {
             {/* Trust Badges Container */}
             <div className="flex flex-wrap items-center gap-4 mb-8 justify-center md:justify-start">
               {/* Original Badge */}
-              <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-full px-5 py-2 animate-fadeIn shadow-[0_0_20px_rgba(59,130,246,0.3)] opacity-0" style={{ animationFillMode: 'forwards' }}>
+              <div className="inline-flex items-center gap-2 bg-slate-900/70 backdrop-blur-md border border-white/20 rounded-full px-5 py-2 shadow-[0_0_20px_rgba(59,130,246,0.3)]">
                 <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
                 <span className="text-cyan-300 text-[10px] font-bold tracking-widest uppercase">Trusted Since 2015</span>
               </div>
 
               {/* New Google Review Badge */}
-              <Link to="/testimonials" className="inline-flex items-center gap-2.5 bg-white/10 backdrop-blur-md border border-white/20 rounded-full pl-2 pr-5 py-2 animate-fadeIn shadow-[0_0_20px_rgba(251,191,36,0.2)] hover:bg-white/20 transition-all opacity-0 group" style={{ animationFillMode: 'forwards', animationDelay: '200ms' }}>
+              <Link to="/testimonials" className="inline-flex items-center gap-2.5 bg-slate-900/70 backdrop-blur-md border border-white/20 rounded-full pl-2 pr-5 py-2 shadow-[0_0_20px_rgba(251,191,36,0.2)] hover:bg-slate-800/80 transition-all group">
                 <div className="w-6 h-6 bg-white rounded-full flex items-center justify-center p-1 shadow-inner">
                   <img
                     src="https://www.google.com/images/branding/googleg/1x/googleg_standard_color_128dp.png"
@@ -326,10 +326,10 @@ const Home: React.FC = () => {
             </div>
 
             <h1 className={`${siteSettings.homeHeroTitleSize} font-bold leading-tight mb-6 drop-shadow-lg font-serif`}>
-              <span className="block bg-clip-text text-transparent bg-gradient-to-r from-white via-blue-100 to-slate-400 animate-fadeInUp opacity-0" style={{ animationFillMode: 'forwards', animationDelay: '400ms' }}>
+              <span className="block bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-100 to-blue-200">
                 Future-Ready
               </span>
-              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-400 relative animate-fadeInUp opacity-0" style={{ animationFillMode: 'forwards', animationDelay: '600ms' }}>
+              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300 relative">
                 Tax, Legal & Tech
                 {/* Underline Glow */}
                 <svg className="absolute w-full h-3 -bottom-1 left-0 text-blue-500 opacity-60" viewBox="0 0 100 10" preserveAspectRatio="none">
@@ -338,11 +338,11 @@ const Home: React.FC = () => {
               </span>
             </h1>
 
-            <p className="text-lg md:text-2xl text-white mb-10 max-w-2xl mx-auto md:mx-0 leading-relaxed font-light animate-fadeInUp opacity-0" style={{ animationFillMode: 'forwards', animationDelay: '800ms' }}>
+            <p className="text-lg md:text-2xl text-slate-100 mb-10 max-w-2xl mx-auto md:mx-0 leading-relaxed font-normal drop-shadow">
               Tax, Legal, Tech, and Growth—All Under One Roof. Experience the next generation of statutory excellence since 2015.
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-6 justify-center md:justify-start animate-fadeInUp opacity-0" style={{ animationFillMode: 'forwards', animationDelay: '1000ms' }}>
+            <div className="flex flex-col sm:flex-row gap-6 justify-center md:justify-start">
               <Link
                 to="/book-consultation"
                 className="group relative px-8 py-4 bg-gradient-to-r from-blue-600 to-blue-500 rounded-xl font-bold text-white shadow-lg shadow-blue-500/30 overflow-hidden transform transition-all hover:scale-105 hover:shadow-blue-500/50"
@@ -453,7 +453,7 @@ const Home: React.FC = () => {
                       </li>
                     ))}
                     {cat.items.length > 4 && (
-                      <li className="text-[10px] text-slate-400 font-bold uppercase tracking-widest pl-5 mt-2">
+                      <li className="text-[10px] text-slate-300 font-bold uppercase tracking-widest pl-5 mt-2">
                         + {cat.items.length - 4} More Services
                       </li>
                     )}
@@ -528,7 +528,7 @@ const Home: React.FC = () => {
                   </div>
                   <div>
                     <h4 className="text-xl font-bold text-white mb-1">{item.title}</h4>
-                    <p className="text-slate-400 text-sm leading-relaxed">{item.desc}</p>
+                    <p className="text-slate-300 text-sm leading-relaxed">{item.desc}</p>
                   </div>
                 </div>
               ))}
@@ -553,7 +553,7 @@ const Home: React.FC = () => {
             <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
               Frequently Asked <span className="text-blue-500">Questions</span>
             </h2>
-            <p className="text-slate-400 text-base md:text-lg max-w-2xl mx-auto">
+            <p className="text-slate-300 text-base md:text-lg max-w-2xl mx-auto">
               Clear, practical answers about our business incorporation, tax filing, and legal advisory services in Electronic City, Bangalore.
             </p>
           </div>

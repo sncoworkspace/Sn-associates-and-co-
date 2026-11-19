@@ -153,7 +153,7 @@ const About: React.FC = () => {
         <div className="absolute top-0 right-0 w-1/2 h-full bg-blue-600/5 -skew-x-12 transform translate-x-1/2"></div>
         <div className="container mx-auto px-4 text-center relative z-10">
           <h1 className="text-4xl md:text-5xl font-bold mb-4 font-serif text-white">About SN Associates & Co</h1>
-          <p className="text-slate-400 max-w-2xl mx-auto text-lg">
+          <p className="text-slate-300 max-w-2xl mx-auto text-lg">
             A multi-disciplinary tax, legal, compliance, and digital solutions firm based in Bangalore since 2015.
           </p>
         </div>
@@ -218,7 +218,7 @@ const About: React.FC = () => {
                       </li>
                     ))}
                     {cat.items.length > 5 && (
-                      <li className="text-[10px] text-slate-400 font-bold uppercase tracking-wider pl-5">
+                      <li className="text-[10px] text-slate-500 font-bold uppercase tracking-wider pl-5">
                         + {cat.items.length - 5} More Services
                       </li>
                     )}
