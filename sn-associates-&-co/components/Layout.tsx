@@ -10,6 +10,7 @@ import Footer from './Footer';
 import CookieConsent from './CookieConsent';
 import Analytics from './Analytics';
 import MobileBottomNav from './MobileBottomNav';
+import LeadPopupModal from './LeadPopupModal';
 import { authDb, cartDb } from '../services/localDb';
 import { isAuthorizedAdmin } from '../services/authService';
 import { SOCIAL_LINKS } from '../data/socialData';
@@ -268,6 +269,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       <Footer />
       <MobileBottomNav />
       <CookieConsent />
+      <LeadPopupModal />
       <Analytics />
     </div>
   );

@@ -11,6 +11,7 @@ const ResetPassword: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [checkingSession, setCheckingSession] = useState(true);
     const [hasActiveSession, setHasActiveSession] = useState(false);
+    const [localRecoveryEmail, setLocalRecoveryEmail] = useState<string | null>(null);
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const navigate = useNavigate();
@@ -18,8 +19,22 @@ const ResetPassword: React.FC = () => {
     useEffect(() => {
         const verifyRecoverySession = async () => {
             try {
+                // 1. Check local recovery session fallback first
+                const rawLocalToken = sessionStorage.getItem('snac_recovery_token');
+                if (rawLocalToken) {
+                    const parsed = JSON.parse(rawLocalToken);
+                    if (parsed?.email && parsed?.expiresAt > Date.now()) {
+                        setLocalRecoveryEmail(parsed.email);
+                        setHasActiveSession(true);
+                        setCheckingSession(false);
+                        return;
+                    } else {
+                        sessionStorage.removeItem('snac_recovery_token');
+                    }
+                }
+
+                // 2. Check Supabase session or URL hash token
                 const { data: { session } } = await supabase.auth.getSession();
-                // Check if user has an active session from recovery link or URL hash contains access_token
                 const hashContainsToken = window.location.hash.includes('access_token=') || window.location.hash.includes('type=recovery');
                 if (session || hashContainsToken) {
                     setHasActiveSession(true);
@@ -70,14 +85,33 @@ const ResetPassword: React.FC = () => {
         }
 
         setLoading(true);
-        const { error } = await supabase.auth.updateUser({ password: trimmedPassword });
-        setLoading(false);
+        try {
+            if (localRecoveryEmail) {
+                const rawUsers = localStorage.getItem('snac_local_users');
+                const usersDb = rawUsers ? JSON.parse(rawUsers) : {};
+                if (usersDb[localRecoveryEmail]) {
+                    usersDb[localRecoveryEmail].password = trimmedPassword;
+                    localStorage.setItem('snac_local_users', JSON.stringify(usersDb));
+                }
+                sessionStorage.removeItem('snac_recovery_token');
+                setLoading(false);
+                toast.success("Password updated successfully! Please login with your new credentials.");
+                navigate('/login');
+                return;
+            }
 
-        if (error) {
-            toast.error(error.message);
-        } else {
-            toast.success("Password updated successfully! Please login with your new credentials.");
-            navigate('/login');
+            const { error } = await supabase.auth.updateUser({ password: trimmedPassword });
+            setLoading(false);
+
+            if (error) {
+                toast.error(error.message);
+            } else {
+                toast.success("Password updated successfully! Please login with your new credentials.");
+                navigate('/login');
+            }
+        } catch (err: any) {
+            setLoading(false);
+            toast.error(err?.message || "Failed to update password.");
         }
     };
 
@@ -94,7 +128,7 @@ const ResetPassword: React.FC = () => {
                     </Link>
                     <h1 className="text-slate-900 font-serif font-bold text-2xl tracking-tight uppercase mb-1">Reset Password</h1>
                     <div className="h-1 w-12 bg-blue-600 mx-auto rounded-full mb-2"></div>
-                    <p className="text-slate-400 text-[10px] uppercase tracking-[0.3em] font-black">Establish New Credentials</p>
+                    <p className="text-slate-600 text-[10px] uppercase tracking-[0.3em] font-black">Establish New Credentials</p>
                 </div>
 
                 <div className="p-8">
@@ -123,21 +157,21 @@ const ResetPassword: React.FC = () => {
                     ) : (
                         <form onSubmit={handleReset} className="space-y-5 animate-fadeIn">
                             <div className="space-y-1.5">
-                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">New Password</label>
+                                <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest ml-1">New Password</label>
                                 <div className="relative">
-                                    <Lock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                                    <Lock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
                                     <input
                                         type={showPassword ? "text" : "password"}
                                         value={password}
                                         onChange={e => setPassword(e.target.value)}
                                         required
                                         placeholder="Min. 8 alphanumeric characters"
-                                        className="w-full pl-11 pr-11 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:border-blue-500 transition-all text-sm"
+                                        className="w-full pl-11 pr-11 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:border-blue-500 transition-all text-sm text-slate-900 placeholder-slate-400"
                                     />
                                     <button 
                                         type="button" 
                                         onClick={() => setShowPassword(!showPassword)} 
-                                        className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition"
+                                        className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 transition"
                                         aria-label="Toggle password visibility"
                                     >
                                         {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -146,21 +180,21 @@ const ResetPassword: React.FC = () => {
                             </div>
 
                             <div className="space-y-1.5">
-                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Confirm Password</label>
+                                <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest ml-1">Confirm Password</label>
                                 <div className="relative">
-                                    <Lock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                                    <Lock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
                                     <input
                                         type={showConfirmPassword ? "text" : "password"}
                                         value={confirmPassword}
                                         onChange={e => setConfirmPassword(e.target.value)}
                                         required
                                         placeholder="••••••••"
-                                        className="w-full pl-11 pr-11 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:border-blue-500 transition-all text-sm"
+                                        className="w-full pl-11 pr-11 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:border-blue-500 transition-all text-sm text-slate-900 placeholder-slate-400"
                                     />
                                     <button 
                                         type="button" 
                                         onClick={() => setShowConfirmPassword(!showConfirmPassword)} 
-                                        className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition"
+                                        className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 transition"
                                         aria-label="Toggle confirm password visibility"
                                     >
                                         {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -168,7 +202,7 @@ const ResetPassword: React.FC = () => {
                                 </div>
                             </div>
 
-                            <p className="text-[10px] text-slate-400 ml-1">
+                            <p className="text-[10px] text-slate-600 ml-1">
                                 Must be at least 8 characters with letters and numbers.
                             </p>
 

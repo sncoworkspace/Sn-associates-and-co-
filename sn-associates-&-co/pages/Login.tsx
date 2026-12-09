@@ -8,8 +8,10 @@ import { toast } from 'react-hot-toast';
 const Login: React.FC = () => {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
+    const initialMode = searchParams.get('mode') === 'register' || searchParams.get('mode') === 'signup' ? 'signup' : 'login';
+    const redirectPath = searchParams.get('redirect');
     const [loading, setLoading] = useState(false);
-    const [mode, setMode] = useState<'login' | 'signup' | 'forgot-password'>('login');
+    const [mode, setMode] = useState<'login' | 'signup' | 'forgot-password'>(initialMode);
     const [error, setError] = useState<string | null>(null);
     const [showPassword, setShowPassword] = useState(false);
 
@@ -32,6 +34,8 @@ const Login: React.FC = () => {
             navigate('/admin');
         } else if (isCheckoutFlow) {
             navigate('/checkout');
+        } else if (redirectPath && redirectPath.startsWith('/')) {
+            navigate(redirectPath);
         } else {
             navigate('/my-learning');
         }
@@ -79,8 +83,13 @@ const Login: React.FC = () => {
             const result = await authService.resetPassword(email);
             setLoading(false);
             if (result.success) {
-                toast.success("Recovery link sent! Please check your email.");
-                setMode('login');
+                if (sessionStorage.getItem('snac_recovery_token')) {
+                    toast.success("Recovery session ready. Set your new password below.");
+                    navigate('/reset-password');
+                } else {
+                    toast.success("Recovery link sent! Please check your email.");
+                    setMode('login');
+                }
             } else {
                 setError(result.message);
             }
@@ -110,8 +119,8 @@ const Login: React.FC = () => {
             setLoading(false);
 
             if (result.success) {
-                toast.success("Account created! Please check your email.");
-                setMode('login');
+                toast.success("Account created! Welcome, " + (result.user?.name || name || 'User'));
+                handleSuccess(result.user?.role === 'admin' && isAuthorizedAdmin(result.user?.email));
             } else {
                 setError(result.message);
             }
@@ -124,21 +133,21 @@ const Login: React.FC = () => {
 
 
     return (
-        <div className="min-h-screen bg-slate-400 flex items-center justify-center p-4 py-20 relative">
-            <div className="max-w-md w-full bg-white rounded-[2.5rem] shadow-[0_35px_60px_-15px_rgba(0,0,0,0.3)] overflow-hidden border border-slate-300 relative z-10 flex flex-col">
+        <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4 py-20 relative">
+            <div className="max-w-md w-full bg-white rounded-[2.5rem] shadow-[0_35px_60px_-15px_rgba(0,0,0,0.15)] overflow-hidden border border-slate-200 relative z-10 flex flex-col">
 
                 {/* White Header for Perfect Logo Visibility (Matches Navbar) */}
-                <div className="bg-white px-10 py-16 text-center relative border-b border-slate-100">
-                    <Link to="/" className="inline-block mb-8 transform hover:scale-105 transition-transform duration-500 ease-out">
+                <div className="bg-white px-10 py-14 text-center relative border-b border-slate-100">
+                    <Link to="/" className="inline-block mb-6 transform hover:scale-105 transition-transform duration-500 ease-out">
                         <img
                             src="/logo.png"
                             alt="SN Associates & Co Logo"
-                            className="h-28 w-auto mx-auto object-contain"
+                            className="h-24 w-auto mx-auto object-contain"
                         />
                     </Link>
                     <h1 className="text-slate-900 font-serif font-bold text-2xl tracking-tighter uppercase mb-2">SN ASSOCIATES & CO.</h1>
                     <div className="h-1 w-12 bg-blue-600 mx-auto rounded-full mb-3"></div>
-                    <p className="text-slate-400 text-[10px] uppercase tracking-[0.4em] font-black opacity-80">Professional Access Portal</p>
+                    <p className="text-slate-600 text-[10px] uppercase tracking-[0.4em] font-black">Professional Access Portal</p>
                 </div>
 
                 <div className="p-8">
@@ -146,13 +155,13 @@ const Login: React.FC = () => {
                     <div className="flex bg-slate-100 p-1 rounded-2xl mb-8 border border-slate-200">
                         <button
                             onClick={() => { setMode('login'); setError(null); }}
-                            className={`flex-1 py-3 text-xs font-black uppercase tracking-widest rounded-xl transition-all ${mode === 'login' || mode === 'forgot-password' ? 'bg-white text-blue-700 shadow-md border border-slate-100' : 'text-slate-400 hover:text-slate-600'}`}
+                            className={`flex-1 py-3 text-xs font-black uppercase tracking-widest rounded-xl transition-all ${mode === 'login' || mode === 'forgot-password' ? 'bg-white text-blue-700 shadow-md border border-slate-100' : 'text-slate-600 hover:text-slate-900'}`}
                         >
                             Sign In
                         </button>
                         <button
                             onClick={() => { setMode('signup'); setError(null); }}
-                            className={`flex-1 py-3 text-xs font-black uppercase tracking-widest rounded-xl transition-all ${mode === 'signup' ? 'bg-white text-blue-700 shadow-md border border-slate-100' : 'text-slate-400 hover:text-slate-600'}`}
+                            className={`flex-1 py-3 text-xs font-black uppercase tracking-widest rounded-xl transition-all ${mode === 'signup' ? 'bg-white text-blue-700 shadow-md border border-slate-100' : 'text-slate-600 hover:text-slate-900'}`}
                         >
                             Register
                         </button>
@@ -167,20 +176,20 @@ const Login: React.FC = () => {
                     {mode === 'login' && (
                         <form onSubmit={handleLogin} className="space-y-5 animate-fadeIn">
                             <div className="space-y-1.5">
-                                <label htmlFor="login-email" className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Work Email</label>
+                                <label htmlFor="login-email" className="text-[10px] font-black text-slate-600 uppercase tracking-widest ml-1">Work Email</label>
                                 <div className="relative">
-                                    <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-                                    <input id="login-email" name="email" autoComplete="username" type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="name@email.com" className="w-full pl-11 pr-4 py-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:border-blue-500 focus:bg-white transition-all text-sm" />
+                                    <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
+                                    <input id="login-email" name="email" autoComplete="username" type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="name@email.com" className="w-full pl-11 pr-4 py-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:border-blue-500 focus:bg-white transition-all text-sm text-slate-900 placeholder-slate-400" />
                                 </div>
                             </div>
                             <div className="space-y-1.5">
                                 <div className="flex justify-between items-center px-1">
-                                    <label htmlFor="login-password" className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Secure Password</label>
+                                    <label htmlFor="login-password" className="text-[10px] font-black text-slate-600 uppercase tracking-widest">Secure Password</label>
                                 </div>
                                 <div className="relative">
-                                    <Lock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-                                    <input id="login-password" name="password" autoComplete="current-password" type={showPassword ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} required placeholder="••••••••" className="w-full pl-11 pr-11 py-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:border-blue-500 focus:bg-white transition-all text-sm" />
-                                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600 transition-colors">
+                                    <Lock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
+                                    <input id="login-password" name="password" autoComplete="current-password" type={showPassword ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} required placeholder="••••••••" className="w-full pl-11 pr-11 py-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:border-blue-500 focus:bg-white transition-all text-sm text-slate-900 placeholder-slate-400" />
+                                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-blue-600 transition-colors" aria-label="Toggle password visibility">
                                         {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                     </button>
                                 </div>
@@ -194,7 +203,7 @@ const Login: React.FC = () => {
                                 )}
                             </button>
                             <p className="text-center mt-6">
-                                <button type="button" onClick={() => setMode('forgot-password')} className="text-[10px] font-black text-blue-600 hover:text-blue-800 uppercase tracking-[0.2em]">Recover Account</button>
+                                <button type="button" onClick={() => { setMode('forgot-password'); setError(null); }} className="text-[10px] font-black text-blue-600 hover:text-blue-800 uppercase tracking-[0.2em]">Forgot Password / Recover Account</button>
                             </p>
 
 
@@ -204,25 +213,32 @@ const Login: React.FC = () => {
                     {mode === 'signup' && (
                         <form onSubmit={handleSignup} className="space-y-5 animate-fadeIn">
                             <div className="space-y-1.5">
-                                <label htmlFor="signup-name" className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Full Legal Name</label>
+                                <label htmlFor="signup-name" className="text-[10px] font-black text-slate-600 uppercase tracking-widest ml-1">Full Legal Name</label>
                                 <div className="relative">
-                                    <UserIcon size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-                                    <input id="signup-name" name="name" autoComplete="name" type="text" value={name} onChange={e => setName(e.target.value)} required placeholder="As per Identity Records" className="w-full pl-11 pr-4 py-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:border-blue-500 focus:bg-white transition-all text-sm" />
+                                    <UserIcon size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
+                                    <input id="signup-name" name="name" autoComplete="name" type="text" value={name} onChange={e => setName(e.target.value)} required placeholder="As per Identity Records" className="w-full pl-11 pr-4 py-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:border-blue-500 focus:bg-white transition-all text-sm text-slate-900 placeholder-slate-400" />
                                 </div>
                             </div>
                             <div className="space-y-1.5">
-                                <label htmlFor="signup-email" className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Active Email</label>
+                                <label htmlFor="signup-phone" className="text-[10px] font-black text-slate-600 uppercase tracking-widest ml-1">Phone / WhatsApp Number</label>
                                 <div className="relative">
-                                    <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-                                    <input id="signup-email" name="email" autoComplete="email" type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="name@email.com" className="w-full pl-11 pr-4 py-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:border-blue-500 focus:bg-white transition-all text-sm" />
+                                    <Phone size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
+                                    <input id="signup-phone" name="phone" autoComplete="tel" type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91" className="w-full pl-11 pr-4 py-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:border-blue-500 focus:bg-white transition-all text-sm text-slate-900 placeholder-slate-400" />
                                 </div>
                             </div>
                             <div className="space-y-1.5">
-                                <label htmlFor="signup-password" className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Secure Password</label>
+                                <label htmlFor="signup-email" className="text-[10px] font-black text-slate-600 uppercase tracking-widest ml-1">Active Email</label>
                                 <div className="relative">
-                                    <Lock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-                                    <input id="signup-password" name="password" autoComplete="new-password" type={showPassword ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} required placeholder="Min 6 characters" className="w-full pl-11 pr-11 py-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:border-blue-500 focus:bg-white transition-all text-sm" />
-                                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600 transition-colors">
+                                    <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
+                                    <input id="signup-email" name="email" autoComplete="email" type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="name@email.com" className="w-full pl-11 pr-4 py-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:border-blue-500 focus:bg-white transition-all text-sm text-slate-900 placeholder-slate-400" />
+                                </div>
+                            </div>
+                            <div className="space-y-1.5">
+                                <label htmlFor="signup-password" className="text-[10px] font-black text-slate-600 uppercase tracking-widest ml-1">Secure Password</label>
+                                <div className="relative">
+                                    <Lock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
+                                    <input id="signup-password" name="password" autoComplete="new-password" type={showPassword ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} required placeholder="Min 6 characters" className="w-full pl-11 pr-11 py-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:border-blue-500 focus:bg-white transition-all text-sm text-slate-900 placeholder-slate-400" />
+                                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-blue-600 transition-colors" aria-label="Toggle password visibility">
                                         {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                     </button>
                                 </div>
@@ -236,18 +252,18 @@ const Login: React.FC = () => {
                     {mode === 'forgot-password' && (
                         <form onSubmit={handleForgotPassword} className="space-y-6 animate-fadeIn text-center">
                             <h3 className="font-bold text-slate-800 text-lg">Account Recovery</h3>
-                            <p className="text-xs text-slate-500 leading-relaxed px-4">Provide your registered email address and we will dispatch a secure authentication link for password reset.</p>
+                            <p className="text-xs text-slate-600 leading-relaxed px-4">Provide your registered email address and we will dispatch a secure authentication link for password reset.</p>
                             <div className="space-y-1.5 text-left">
-                                <label htmlFor="forgot-email" className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Work Email</label>
+                                <label htmlFor="forgot-email" className="text-[10px] font-black text-slate-600 uppercase tracking-widest ml-1">Work Email</label>
                                 <div className="relative">
-                                    <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-                                    <input id="forgot-email" name="email" autoComplete="email" type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="primary@email.com" className="w-full pl-11 pr-4 py-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:border-blue-500 transition-all text-sm" />
+                                    <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
+                                    <input id="forgot-email" name="email" autoComplete="email" type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="primary@email.com" className="w-full pl-11 pr-4 py-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:border-blue-500 transition-all text-sm text-slate-900 placeholder-slate-400" />
                                 </div>
                             </div>
-                            <button disabled={loading} className="w-full bg-slate-900 text-white font-black uppercase tracking-widest text-xs py-5 rounded-2xl transition-all shadow-lg active:scale-[0.98]">
+                            <button disabled={loading} className="w-full bg-slate-900 hover:bg-black text-white font-black uppercase tracking-widest text-xs py-5 rounded-2xl transition-all shadow-lg active:scale-[0.98]">
                                 {loading ? <Loader2 className="animate-spin mx-auto" size={20} /> : "Send Reset Token"}
                             </button>
-                            <button type="button" onClick={() => setMode('login')} className="flex items-center justify-center gap-2 text-[10px] font-black text-slate-400 hover:text-slate-800 uppercase tracking-[0.2em] mx-auto mt-6 transition-colors">
+                            <button type="button" onClick={() => { setMode('login'); setError(null); }} className="flex items-center justify-center gap-2 text-[10px] font-black text-slate-600 hover:text-slate-900 uppercase tracking-[0.2em] mx-auto mt-6 transition-colors">
                                 <ArrowLeft size={12} /> Return to Portal
                             </button>
                         </form>
@@ -255,8 +271,8 @@ const Login: React.FC = () => {
                 </div>
 
                 <div className="p-6 bg-slate-50 border-t border-slate-100 flex items-center justify-center gap-2">
-                    <ShieldCheck size={16} className="text-blue-600/50" />
-                    <span className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-400">Secure AES-256 Encrypted Session</span>
+                    <ShieldCheck size={16} className="text-blue-600/70" />
+                    <span className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-600">Secure AES-256 Encrypted Session</span>
                 </div>
             </div>
         </div>

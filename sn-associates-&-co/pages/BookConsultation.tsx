@@ -303,11 +303,7 @@ const BookConsultation: React.FC = () => {
         });
       }
 
-      // Step 3: Check Auth
-      if (!currentUser) {
-        setShowAuthModal(true);
-      }
-      // If logged in, they just see the success screen, and payment is already linked via userId above.
+      // Confirmation screen is now visible with WhatsApp & Next Steps (no blocking AuthModal over confirmation)
 
     } catch (error: any) {
       console.error(error);
