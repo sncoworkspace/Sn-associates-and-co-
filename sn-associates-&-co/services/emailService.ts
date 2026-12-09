@@ -49,7 +49,7 @@ export const emailService = {
         }
     },
 
-    sendEmail: async (to: string | string[], subject: string, html: string) => {
+    sendEmail: async (to: string | string[], subject: string, html: string): Promise<boolean> => {
         try {
             // Secure serverless Netlify function call (never exposes API keys to client)
             const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.hostname.startsWith('192.168.'));
@@ -71,9 +71,12 @@ export const emailService = {
             if (!response.ok) {
                 const errData = await response.json().catch(() => ({}));
                 console.warn("Serverless email notification response:", errData);
+                return false;
             }
+            return true;
         } catch (e) {
             console.warn("Serverless email notification skipped or network unreachable:", e);
+            return false;
         }
     },
 
@@ -146,10 +149,10 @@ export const emailService = {
 
     getUserTemplate: (type: string, data: any) => {
         const isPurchase = type.toLowerCase().includes('purchase') || type.toLowerCase().includes('enrollment');
-        const title = isPurchase ? 'Enrollment Confirmed!' : 'Request Received!';
+        const title = isPurchase ? 'Enrollment Confirmed!' : 'Thank You for Contacting Us!';
         const heroText = isPurchase
             ? `Welcome to the program! We've successfully received your enrollment fee and your spot is secured.`
-            : `Thank you for reaching out to us. We have received your request for ${type} and our team of experts is already looking into it.`;
+            : `Thank you for reaching out to SN Associates & Co. We have received your request for ${escapeHtml(data.service || data.service_name || type)} and our Chartered Accountant & Legal team will connect with you at your preferred time.`;
 
         return `
         <div style="font-family: 'Inter', system-ui, -apple-system, sans-serif; max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); border: 1px solid #e5e7eb;">
@@ -228,28 +231,25 @@ export const emailService = {
     },
 
     sendNotification: async (type: string, data: any) => {
-        const tasks: Promise<any>[] = [
-            // 1. Formspree Lead Delivery (reliable instant email delivery)
-            emailService.sendFormspree(type, data),
-            // 2. Resend Admin Alert
-            emailService.sendEmail(
-                ['snco.workspace@gmail.com', 'audit.snassociates@gmail.com', 'info@snassociatesandco.com'],
-                `[SNA] New ${type} Received - ${data.name}`,
-                emailService.getAdminTemplate(type, data)
-            )
-        ];
+        // 1. Primary: Resend Admin Alert (saves Formspree quota)
+        const adminSent = await emailService.sendEmail(
+            ['snco.workspace@gmail.com', 'audit.snassociates@gmail.com', 'info@snassociatesandco.com'],
+            `[SNA] New ${type} Received - ${data.name}`,
+            emailService.getAdminTemplate(type, data)
+        );
 
-        // 3. User Confirmation
-        if (data.email && data.email !== 'N/A' && data.email.includes('@')) {
-            tasks.push(
-                emailService.sendEmail(
-                    data.email,
-                    `We've received your request: SN Associates & Co`,
-                    emailService.getUserTemplate(type, data)
-                )
-            );
+        // 2. Fallback: Use Formspree ONLY if Resend failed or hit daily limit
+        if (!adminSent) {
+            await emailService.sendFormspree(type, data);
         }
 
-        await Promise.allSettled(tasks);
+        // 3. Client Thank You Email (only when client provided a valid email)
+        if (data.email && data.email !== 'N/A' && data.email.includes('@')) {
+            await emailService.sendEmail(
+                data.email,
+                `Thank You for Contacting SN Associates & Co`,
+                emailService.getUserTemplate(type, data)
+            );
+        }
     }
 };
