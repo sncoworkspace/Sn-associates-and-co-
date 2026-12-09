@@ -14,6 +14,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { getAllProgrammaticRoutes } from '../data/programmaticSeoData.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1138,6 +1139,29 @@ export async function runPrerender() {
     generatedCount++;
     console.log(`  ✓ Prerendered [200]: ${route.path} -> canonical: ${route.canonical}`);
   }
+
+  // 1b. Prerender 325 Programmatic State, District & Service SEO Routes
+  const programmaticRoutes = getAllProgrammaticRoutes();
+  for (const route of programmaticRoutes) {
+    const renderedHtml = injectMetadata(baseHtml, route, false);
+    const targetDir = path.join(DIST_DIR, route.path.replace(/^\//, ''));
+    fs.mkdirSync(targetDir, { recursive: true });
+    fs.writeFileSync(path.join(targetDir, 'index.html'), renderedHtml, 'utf8');
+    generatedCount++;
+  }
+  console.log(`  ✓ Prerendered [200]: ${programmaticRoutes.length} programmatic State/District × Service SEO pages`);
+
+  // 1c. Generate complete sitemap.xml (36 primary + 325 programmatic = 361 canonical URLs)
+  const allSitemapRoutes = [...PUBLIC_ROUTES, ...programmaticRoutes];
+  const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${allSitemapRoutes
+    .map((r) => {
+      const priority = r.path === '/' ? '1.0' : r.path.startsWith('/services') || r.path.startsWith('/itr-filing-2027') ? '0.8' : '0.7';
+      return `  <url>\n    <loc>${r.canonical}</loc>\n    <lastmod>2026-12-09</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${priority}</priority>\n  </url>`;
+    })
+    .join('\n')}\n</urlset>\n`;
+  fs.writeFileSync(path.join(DIST_DIR, 'sitemap.xml'), sitemapXml, 'utf8');
+  fs.writeFileSync(path.resolve(__dirname, '../public/sitemap.xml'), sitemapXml, 'utf8');
+  console.log(`  ✓ Updated sitemap.xml with ${allSitemapRoutes.length} canonical URLs`);
 
   // 2. Prerender 18 Product Detail Routes
   for (const prod of PRODUCTS) {

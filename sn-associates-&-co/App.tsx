@@ -53,6 +53,7 @@ const BangaloreCaPage = lazy(() => import('./pages/locations/BangaloreCaPage'));
 const WhitefieldCaPage = lazy(() => import('./pages/locations/WhitefieldCaPage'));
 const PeenyaIndustrialCaPage = lazy(() => import('./pages/locations/PeenyaIndustrialCaPage'));
 const ElectronicCityCaPage = lazy(() => import('./pages/locations/ElectronicCityCaPage'));
+const ServiceLocationPage = lazy(() => import('./pages/locations/ServiceLocationPage'));
 
 // Embeddable Link-Magnet Widgets
 const GstCalculatorEmbed = lazy(() => import('./pages/embed/GstCalculatorEmbed'));
@@ -160,6 +161,13 @@ const App: React.FC = () => {
                     <Route path="/locations/whitefield" element={<WhitefieldCaPage />} />
                     <Route path="/locations/peenya-industrial-area" element={<PeenyaIndustrialCaPage />} />
                     <Route path="/locations/electronic-city" element={<ElectronicCityCaPage />} />
+
+                    {/* 325+ Programmatic State, District & Service Landing Pages */}
+                    <Route path="/itr-filing-2027/:locationSlug" element={<ServiceLocationPage serviceKey="itr-filing-2027" />} />
+                    <Route path="/gst-services/:locationSlug" element={<ServiceLocationPage serviceKey="gst-services" />} />
+                    <Route path="/company-registration/:locationSlug" element={<ServiceLocationPage serviceKey="company-registration" />} />
+                    <Route path="/trademark-registration/:locationSlug" element={<ServiceLocationPage serviceKey="trademark-registration" />} />
+                    <Route path="/ca-audit/:locationSlug" element={<ServiceLocationPage serviceKey="ca-audit" />} />
 
                     {/* Compliance Hub & Client Proof */}
                     <Route path="/compliance-calendar" element={<ComplianceCalendar />} />
