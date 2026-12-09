@@ -61,10 +61,10 @@ export const emailService = {
                             <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Phone</td>
                             <td style="padding: 8px 0; color: #111827; font-size: 14px; font-weight: 600;">${escapeHtml(data.phone || 'N/A')}</td>
                         </tr>
-                        ${data.service ? `
+                        ${(data.service || data.service_name) ? `
                         <tr>
                             <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Service</td>
-                            <td style="padding: 8px 0; color: #111827; font-size: 14px; font-weight: 600;">${escapeHtml(data.service)}</td>
+                            <td style="padding: 8px 0; color: #111827; font-size: 14px; font-weight: 600;">${escapeHtml(data.service || data.service_name)}</td>
                         </tr>` : ''}
                         ${data.date ? `
                         <tr>
@@ -141,10 +141,20 @@ export const emailService = {
                             <span style="color: #64748b; font-size: 14px;">Program:</span>
                             <span style="color: #1e293b; font-size: 14px; font-weight: 600;">${escapeHtml(data.program)}</span>
                         </div>` : ''}
+                        ${(data.service || data.service_name) ? `
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: #64748b; font-size: 14px;">Service:</span>
+                            <span style="color: #1e293b; font-size: 14px; font-weight: 600;">${escapeHtml(data.service || data.service_name)}</span>
+                        </div>` : ''}
                         ${data.date ? `
                         <div style="display: flex; justify-content: space-between;">
                             <span style="color: #64748b; font-size: 14px;">Date:</span>
                             <span style="color: #1e293b; font-size: 14px; font-weight: 600;">${escapeHtml(data.date)}</span>
+                        </div>` : ''}
+                        ${data.time ? `
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: #64748b; font-size: 14px;">Time:</span>
+                            <span style="color: #1e293b; font-size: 14px; font-weight: 600;">${escapeHtml(data.time)}</span>
                         </div>` : ''}
                         ${data.amount ? `
                         <div style="display: flex; justify-content: space-between;">
@@ -180,13 +190,13 @@ export const emailService = {
     sendNotification: async (type: string, data: any) => {
         // Admin Alert
         await emailService.sendEmail(
-            ['snco.workspace@gmail.com', 'audit.snassociates@gmail.com'],
+            ['snco.workspace@gmail.com', 'audit.snassociates@gmail.com', 'info@snassociatesandco.com'],
             `[SNA] New ${type} Received - ${data.name}`,
             emailService.getAdminTemplate(type, data)
         );
 
         // User Confirmation
-        if (data.email) {
+        if (data.email && data.email !== 'N/A' && data.email.includes('@')) {
             await emailService.sendEmail(
                 data.email,
                 `We've received your request: SN Associates & Co`,

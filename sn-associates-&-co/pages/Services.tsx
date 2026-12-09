@@ -3,12 +3,14 @@ import {
   Search, Filter, ArrowRight, CheckCircle2, Star, ShieldCheck, Clock,
   Phone, MessageCircle, Building2, Scale, Percent, FileText, Award, Repeat,
   Receipt, Users, BadgeCheck, Edit3, TrendingUp, X, ChevronRight, ChevronLeft,
-  Sparkles, ExternalLink, ArrowUpDown, Check, HelpCircle
+  Sparkles, ExternalLink, ArrowUpDown, Check, HelpCircle, Calendar
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { MARKETPLACE_SERVICES, SERVICE_CATEGORIES, MarketplaceService } from '../data/serviceMarketplaceData';
 import { emailService } from '../services/emailService';
+import { formDb, authDb } from '../services/localDb';
+import { trackFormSubmit, trackWhatsAppClick } from '../components/Analytics';
 import toast from 'react-hot-toast';
 
 const categoryIconMap: Record<string, React.ElementType> = {
@@ -64,6 +66,21 @@ ServiceCard.displayName = 'ServiceCard';
 
 const INITIAL_VISIBLE_COUNT = 24;
 
+const CONSULTATION_TIME_SLOTS = [
+  '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM',
+  '12:00 PM', '12:30 PM', '02:00 PM', '02:30 PM',
+  '03:00 PM', '03:30 PM', '04:00 PM', '04:30 PM',
+  '05:00 PM', '05:30 PM', '06:00 PM'
+];
+
+const getDefaultBusinessDate = () => {
+  const d = new Date();
+  if (d.getDay() === 0) {
+    d.setDate(d.getDate() + 1);
+  }
+  return d.toISOString().split('T')[0];
+};
+
 const Services: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -76,11 +93,23 @@ const Services: React.FC = () => {
   const [selectedService, setSelectedService] = useState<MarketplaceService | null>(null);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   
-  // Quick Inquiry form inside modal
+  // Quick Inquiry & Convenient Consultation Slot inside modal
   const [inquiryName, setInquiryName] = useState('');
   const [inquiryPhone, setInquiryPhone] = useState('');
   const [inquiryEmail, setInquiryEmail] = useState('');
+  const [inquiryDate, setInquiryDate] = useState(getDefaultBusinessDate);
+  const [inquiryTime, setInquiryTime] = useState('10:30 AM');
+  const [inquiryNotes, setInquiryNotes] = useState('');
   const [inquirySubmitting, setInquirySubmitting] = useState(false);
+  const [submittedLead, setSubmittedLead] = useState<{
+    serviceName: string;
+    name: string;
+    phone: string;
+    email: string;
+    date: string;
+    time: string;
+    notes: string;
+  } | null>(null);
 
   const categoryScrollRef = useRef<HTMLDivElement>(null);
 
@@ -159,6 +188,9 @@ const Services: React.FC = () => {
 
   const handleOpenDetails = React.useCallback((svc: MarketplaceService) => {
     setSelectedService(svc);
+    setSubmittedLead(null);
+    setInquiryDate(getDefaultBusinessDate());
+    setInquiryTime('10:30 AM');
     setIsModalOpen(true);
   }, []);
 
@@ -166,34 +198,90 @@ const Services: React.FC = () => {
     e.preventDefault();
     if (!selectedService) return;
     if (!inquiryName.trim() || !inquiryPhone.trim()) {
-      toast.error('Please enter your name and phone number');
+      toast.error('Please enter your name and phone / WhatsApp number');
+      return;
+    }
+    if (!inquiryDate || !inquiryTime) {
+      toast.error('Please select a convenient date and time');
       return;
     }
 
     setInquirySubmitting(true);
+    const cleanName = inquiryName.trim();
+    const cleanPhone = inquiryPhone.trim();
+    const cleanEmail = inquiryEmail.trim();
+    const cleanNotes = inquiryNotes.trim();
+
     try {
+      // 1. Save Lead & Preferred Slot to Database
+      await formDb.submitBooking({
+        name: cleanName,
+        email: cleanEmail || 'not-provided@snassociatesandco.com',
+        phone: cleanPhone,
+        date: inquiryDate,
+        time: inquiryTime,
+        notes: `[Service Lead] Service: ${selectedService.name}. Notes: ${cleanNotes || 'Requested callback via Service Marketplace'}`,
+        user_id: authDb.getCurrentUser()?.id || null
+      }).catch((dbErr) => {
+        console.warn('Database booking save skipped/fallback:', dbErr);
+      });
+
+      // 2. Send Email Notification to Admin (including info@snassociatesandco.com) & Client
       if (emailService && typeof emailService.sendNotification === 'function') {
-        await emailService.sendNotification('service_inquiry', {
-          service_name: selectedService.name,
+        await emailService.sendNotification('Service Consultation Request', {
+          service: selectedService.name,
           category: selectedService.category,
-          name: inquiryName,
-          phone: inquiryPhone,
-          email: inquiryEmail || 'N/A',
+          name: cleanName,
+          phone: cleanPhone,
+          email: cleanEmail || undefined,
+          date: inquiryDate,
+          time: inquiryTime,
+          notes: cleanNotes || `Requested callback for ${selectedService.name}`,
           page: 'Service Marketplace'
         });
       }
-      toast.success(`Inquiry sent for ${selectedService.name}! Our CA expert will call you shortly.`);
+
+      // 3. Fire GA4 & Google Ads Conversion Tracking
+      trackFormSubmit('service_consultation_request', {
+        service_name: selectedService.name,
+        preferred_date: inquiryDate,
+        preferred_time: inquiryTime
+      });
+
+      setSubmittedLead({
+        serviceName: selectedService.name,
+        name: cleanName,
+        phone: cleanPhone,
+        email: cleanEmail,
+        date: inquiryDate,
+        time: inquiryTime,
+        notes: cleanNotes
+      });
+
+      toast.success(`Slot requested for ${selectedService.name} on ${inquiryDate} at ${inquiryTime}!`);
       setInquiryName('');
       setInquiryPhone('');
       setInquiryEmail('');
-      setIsModalOpen(false);
+      setInquiryNotes('');
     } catch (err) {
       console.error(err);
-      toast.success('Inquiry received! We will contact you soon.');
-      setIsModalOpen(false);
+      toast.success('Inquiry received! You can also confirm directly on WhatsApp below.');
     } finally {
       setInquirySubmitting(false);
     }
+  };
+
+  const getSubmittedWhatsAppLink = (lead: NonNullable<typeof submittedLead>) => {
+    const text = encodeURIComponent(
+      `Hi SN Associates & Co, I just booked a callback for *${lead.serviceName}*.\n` +
+      `• Name: ${lead.name}\n` +
+      `• Phone: ${lead.phone}\n` +
+      (lead.email ? `• Email: ${lead.email}\n` : '') +
+      `• Preferred Date: ${lead.date}\n` +
+      `• Preferred Time: ${lead.time}` +
+      (lead.notes ? `\n• Notes: ${lead.notes}` : '')
+    );
+    return `https://wa.me/917406581456?text=${text}`;
   };
 
   const getWhatsAppLink = (svc: MarketplaceService) => {
@@ -585,54 +673,148 @@ const Services: React.FC = () => {
               </div>
             </div>
 
-            {/* Fast Request / Callback Form */}
+            {/* Fast Request / Callback Form with Convenient Date & Time */}
             <div className="mt-8 pt-6 border-t border-slate-200">
-              <h3 className="text-sm font-bold text-slate-900 mb-1">
-                Request Instant Callback for this Service
-              </h3>
-              <p className="text-xs text-slate-600 mb-4">
-                Leave your contact details and our Senior CA team in Bangalore will get in touch within 15 minutes.
-              </p>
+              {submittedLead ? (
+                <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-center">
+                  <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+                    <CheckCircle2 className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-base font-bold text-slate-900 mb-1">
+                    Consultation Request Received!
+                  </h3>
+                  <p className="text-xs text-slate-600 mb-4 max-w-md mx-auto">
+                    We have sent your details for <strong className="text-slate-900">{submittedLead.serviceName}</strong> on{' '}
+                    <strong className="text-slate-900">{submittedLead.date} at {submittedLead.time}</strong> to our CA team.
+                  </p>
+                  <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <a
+                      href={getSubmittedWhatsAppLink(submittedLead)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => trackWhatsAppClick(`Service Lead: ${submittedLead.serviceName}`)}
+                      className="w-full sm:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-colors"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>Send Details on WhatsApp</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setIsModalOpen(false)}
+                      className="w-full sm:w-auto px-5 py-2.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold transition-colors"
+                    >
+                      Done
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <h3 className="text-sm font-bold text-slate-900 mb-1">
+                    Book Convenient Date & Time for {selectedService.name}
+                  </h3>
+                  <p className="text-xs text-slate-600 mb-4">
+                    Fill in your details and choose your preferred date & time slot. Our Senior CA team will reach out via call or WhatsApp.
+                  </p>
 
-              <form onSubmit={handleQuickInquiry} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <input
-                  type="text"
-                  required
-                  placeholder="Your Full Name"
-                  value={inquiryName}
-                  onChange={(e) => setInquiryName(e.target.value)}
-                  className="px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
-                />
-                <input
-                  type="tel"
-                  required
-                  placeholder="Phone Number (+91)"
-                  value={inquiryPhone}
-                  onChange={(e) => setInquiryPhone(e.target.value)}
-                  className="px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
-                />
-                <input
-                  type="email"
-                  placeholder="Email Address"
-                  value={inquiryEmail}
-                  onChange={(e) => setInquiryEmail(e.target.value)}
-                  className="px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
-                />
-                <button
-                  type="submit"
-                  disabled={inquirySubmitting}
-                  className="sm:col-span-3 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 shadow-sm shadow-blue-500/20"
-                >
-                  {inquirySubmitting ? (
-                    <span className="animate-pulse">Submitting Inquiry...</span>
-                  ) : (
-                    <>
-                      <span>Submit Request for {selectedService.name}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </>
-                  )}
-                </button>
-              </form>
+                  <form id="service-lead-form" onSubmit={handleQuickInquiry} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <input
+                      type="text"
+                      required
+                      placeholder="Your Full Name *"
+                      value={inquiryName}
+                      onChange={(e) => setInquiryName(e.target.value)}
+                      className="px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
+                    />
+                    <input
+                      type="tel"
+                      required
+                      placeholder="Phone / WhatsApp (+91) *"
+                      value={inquiryPhone}
+                      onChange={(e) => setInquiryPhone(e.target.value)}
+                      className="px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
+                    />
+                    <input
+                      type="email"
+                      placeholder="Email Address (Optional)"
+                      value={inquiryEmail}
+                      onChange={(e) => setInquiryEmail(e.target.value)}
+                      className="px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
+                    />
+
+                    {/* Convenient Date Picker */}
+                    <div className="relative">
+                      <label htmlFor="service-inquiry-date" className="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1 ml-1">
+                        Preferred Date *
+                      </label>
+                      <div className="relative">
+                        <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          id="service-inquiry-date"
+                          type="date"
+                          required
+                          min={new Date().toISOString().split('T')[0]}
+                          value={inquiryDate}
+                          onChange={(e) => setInquiryDate(e.target.value)}
+                          className="w-full pl-9 pr-3 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Convenient Time Picker */}
+                    <div className="relative">
+                      <label htmlFor="service-inquiry-time" className="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1 ml-1">
+                        Preferred Time *
+                      </label>
+                      <div className="relative">
+                        <Clock className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <select
+                          id="service-inquiry-time"
+                          required
+                          value={inquiryTime}
+                          onChange={(e) => setInquiryTime(e.target.value)}
+                          className="w-full pl-9 pr-3 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
+                        >
+                          {CONSULTATION_TIME_SLOTS.map((slot) => (
+                            <option key={slot} value={slot}>
+                              {slot}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* Brief Query / Notes */}
+                    <div className="relative">
+                      <label htmlFor="service-inquiry-notes" className="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1 ml-1">
+                        Notes (Optional)
+                      </label>
+                      <input
+                        id="service-inquiry-notes"
+                        type="text"
+                        placeholder="Any specific question?"
+                        value={inquiryNotes}
+                        onChange={(e) => setInquiryNotes(e.target.value)}
+                        className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={inquirySubmitting}
+                      className="sm:col-span-3 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 shadow-sm shadow-blue-500/20 mt-1"
+                    >
+                      {inquirySubmitting ? (
+                        <span className="animate-pulse">Booking Your Slot...</span>
+                      ) : (
+                        <>
+                          <span>Confirm Slot for {selectedService.name}</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </>
+                      )}
+                    </button>
+                  </form>
+                </>
+              )}
             </div>
           </div>
         </div>

@@ -1,12 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { ChevronLeft, ChevronRight, Clock, Globe, Calendar, CheckCircle, Loader2, Ban, ChevronDown, Users, Briefcase, Sparkles, ShieldCheck, CheckCircle2, PhoneCall } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock, Globe, Calendar, CheckCircle, Loader2, Ban, ChevronDown, Users, Briefcase, Sparkles, ShieldCheck, CheckCircle2, PhoneCall, MessageCircle } from 'lucide-react';
 import { formDb, paymentDb, authDb } from '../services/localDb';
 import { emailService } from '../services/emailService';
 import { APIClient } from '../services/apiClient';
 import AuthModal from '../components/AuthModal';
-import { ADS_ID } from '../components/Analytics';
+import { ADS_ID, trackWhatsAppClick } from '../components/Analytics';
 
 const timeSlots = [
   "10:00 AM", "10:30 AM", "11:00 AM", "11:30 AM",
@@ -35,6 +35,15 @@ const BookConsultation: React.FC = () => {
     base_fee: 0
   });
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [bookedLead, setBookedLead] = useState<{
+    name: string;
+    phone: string;
+    email: string;
+    service: string;
+    date: string;
+    time: string;
+    notes: string;
+  } | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
 
@@ -271,6 +280,16 @@ const BookConsultation: React.FC = () => {
       } catch (emailErr) {
         console.error("Failed to send confirmation email", emailErr);
       }
+
+      setBookedLead({
+        name,
+        phone,
+        email,
+        service: prefilledService || selectedConsultant.name,
+        date: selectedDate?.toLocaleDateString() || '',
+        time: selectedTime || '',
+        notes: notes || ''
+      });
 
       setStep('success');
 
@@ -618,9 +637,30 @@ const BookConsultation: React.FC = () => {
                 <p>2. A Google Meet / phone callback invitation will be sent to your email.</p>
                 <p>3. Keep your documents (PAN, GST, ITR records) handy if applicable.</p>
               </div>
-              <button onClick={() => navigate('/')} className="bg-slate-900 hover:bg-black text-white font-bold px-10 py-4 rounded-full transition shadow-md">
-                Back to Home
-              </button>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                {bookedLead && (
+                  <a
+                    href={`https://wa.me/917406581456?text=${encodeURIComponent(
+                      `Hi SN Associates & Co, I just booked a consultation for *${bookedLead.service}*.\n` +
+                      `• Name: ${bookedLead.name}\n` +
+                      `• Phone: ${bookedLead.phone}\n` +
+                      `• Date: ${bookedLead.date}\n` +
+                      `• Time: ${bookedLead.time}` +
+                      (bookedLead.notes ? `\n• Notes: ${bookedLead.notes}` : '')
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => trackWhatsAppClick(`Consultation Booked: ${bookedLead.service}`)}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-8 py-4 rounded-full transition shadow-md flex items-center justify-center gap-2"
+                  >
+                    <MessageCircle size={18} />
+                    <span>Send Details on WhatsApp</span>
+                  </a>
+                )}
+                <button onClick={() => navigate('/')} className="bg-slate-900 hover:bg-black text-white font-bold px-10 py-4 rounded-full transition shadow-md">
+                  Back to Home
+                </button>
+              </div>
             </div>
           )}
         </div>
