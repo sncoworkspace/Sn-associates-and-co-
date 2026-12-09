@@ -11,7 +11,44 @@ const escapeHtml = (str: any): string => {
     }[tag] || tag));
 };
 
+export const FORMSPREE_URL = 'https://formspree.io/f/xvzprqlw';
+
 export const emailService = {
+    sendFormspree: async (type: string, data: any) => {
+        try {
+            const payload = {
+                _subject: `[SN Associates & Co] New ${type} - ${data.name || 'Visitor'}`,
+                form_type: type,
+                service: data.service || data.service_name || 'General Inquiry',
+                name: data.name || 'N/A',
+                phone: data.phone || 'N/A',
+                email: (data.email && data.email !== 'N/A') ? data.email : 'Not Provided',
+                date: data.date || 'Not Specified',
+                time: data.time || 'Not Specified',
+                notes: data.message || data.notes || '',
+                page: data.page || (typeof window !== 'undefined' ? window.location.pathname : ''),
+                submitted_at: new Date().toISOString()
+            };
+
+            const res = await fetch(FORMSPREE_URL, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) {
+                console.warn('Formspree submission status:', res.status);
+            }
+            return res.ok;
+        } catch (err) {
+            console.warn('Formspree submission failed:', err);
+            return false;
+        }
+    },
+
     sendEmail: async (to: string | string[], subject: string, html: string) => {
         try {
             // Secure serverless Netlify function call (never exposes API keys to client)
@@ -188,20 +225,28 @@ export const emailService = {
     },
 
     sendNotification: async (type: string, data: any) => {
-        // Admin Alert
-        await emailService.sendEmail(
-            ['snco.workspace@gmail.com', 'audit.snassociates@gmail.com', 'info@snassociatesandco.com'],
-            `[SNA] New ${type} Received - ${data.name}`,
-            emailService.getAdminTemplate(type, data)
-        );
+        const tasks: Promise<any>[] = [
+            // 1. Formspree Lead Delivery (reliable instant email delivery)
+            emailService.sendFormspree(type, data),
+            // 2. Resend Admin Alert
+            emailService.sendEmail(
+                ['snco.workspace@gmail.com', 'audit.snassociates@gmail.com', 'info@snassociatesandco.com'],
+                `[SNA] New ${type} Received - ${data.name}`,
+                emailService.getAdminTemplate(type, data)
+            )
+        ];
 
-        // User Confirmation
+        // 3. User Confirmation
         if (data.email && data.email !== 'N/A' && data.email.includes('@')) {
-            await emailService.sendEmail(
-                data.email,
-                `We've received your request: SN Associates & Co`,
-                emailService.getUserTemplate(type, data)
+            tasks.push(
+                emailService.sendEmail(
+                    data.email,
+                    `We've received your request: SN Associates & Co`,
+                    emailService.getUserTemplate(type, data)
+                )
             );
         }
+
+        await Promise.allSettled(tasks);
     }
 };
