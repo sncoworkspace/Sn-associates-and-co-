@@ -513,7 +513,8 @@ const Services: React.FC = () => {
           </div>
         </div>
 
-        {/* 4-Column Responsive Grid matching screenshot */}
+        {/* 4-Column Responsive Grid */}
+        <h2 className="sr-only">Available Professional Services</h2>
         {filteredAndSortedServices.length === 0 ? (
           <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center max-w-md mx-auto my-12 shadow-sm">
             <HelpCircle className="w-12 h-12 text-slate-400 mx-auto mb-4" />

@@ -58,9 +58,9 @@ const Footer: React.FC = () => {
 
                     {/* Quick Links */}
                     <div>
-                        <h4 className="text-white font-bold text-lg mb-6 flex items-center gap-2">
+                        <h3 className="text-white font-bold text-lg mb-6 flex items-center gap-2">
                             <Globe size={18} className="text-blue-500" /> Quick Links
-                        </h4>
+                        </h3>
                         <ul className="space-y-3">
                             {[
                                 { name: 'About Us', path: '/about' },
@@ -87,9 +87,9 @@ const Footer: React.FC = () => {
 
                     {/* Services & Calculators */}
                     <div>
-                        <h4 className="text-white font-bold text-lg mb-6 flex items-center gap-2">
+                        <h3 className="text-white font-bold text-lg mb-6 flex items-center gap-2">
                             <Scale size={18} className="text-blue-500" /> Statutory Services & Tools
-                        </h4>
+                        </h3>
                         <ul className="space-y-2.5">
                             {[
                                 { name: 'Company Registration (SPICe+)', path: '/services/company-registration' },
@@ -113,16 +113,16 @@ const Footer: React.FC = () => {
 
                     {/* Contact Info */}
                     <div>
-                        <h4 className="text-white font-bold text-lg mb-6 flex items-center gap-2">
+                        <h3 className="text-white font-bold text-lg mb-6 flex items-center gap-2">
                             <Phone size={18} className="text-blue-500" /> Get in Touch
-                        </h4>
+                        </h3>
                         <div className="space-y-6">
                             <div className="flex items-start gap-4">
                                 <div className="bg-slate-800 p-2 rounded-lg text-blue-500 shrink-0 mt-1">
                                     <MapPin size={18} />
                                 </div>
                                 <div>
-                                    <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Headquarters</p>
+                                    <p className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Headquarters</p>
                                     <p className="text-slate-300 text-sm leading-relaxed">
                                         #1, 1st Floor, Electronic City Main Road, Bettadasanapura, Bangalore-560100
                                     </p>
@@ -134,7 +134,7 @@ const Footer: React.FC = () => {
                                     <Phone size={18} />
                                 </div>
                                 <div>
-                                    <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Phone Support</p>
+                                    <p className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Phone Support</p>
                                     <p className="text-slate-300 text-sm font-bold hover:text-white transition-colors">
                                         <a href="tel:+917406581456">+91 7406581456</a>
                                     </p>
@@ -146,7 +146,7 @@ const Footer: React.FC = () => {
                                     <Mail size={18} />
                                 </div>
                                 <div>
-                                    <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Email Us</p>
+                                    <p className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Email Us</p>
                                     <p className="text-slate-300 text-sm font-bold hover:text-white transition-colors">
                                         <a href="mailto:snco.workspace@gmail.com">snco.workspace@gmail.com</a>
                                     </p>
@@ -158,17 +158,17 @@ const Footer: React.FC = () => {
 
                 {/* Bottom Bar */}
                 <div className="border-t border-slate-800 pt-8 mt-8 flex flex-col md:flex-row justify-between items-center gap-4">
-                    <p className="text-slate-500 text-xs">
+                    <p className="text-slate-300 text-xs">
                         &copy; {currentYear} SN Associates & Co. All rights reserved.
                     </p>
                     <div className="flex items-center gap-6">
-                        <Link to="/privacy-policy" className="text-slate-500 hover:text-white text-xs font-medium transition-colors">
+                        <Link to="/privacy-policy" className="text-slate-300 hover:text-white text-xs font-medium transition-colors">
                             Privacy Policy
                         </Link>
-                        <Link to="/terms-of-service" className="text-slate-500 hover:text-white text-xs font-medium transition-colors">
+                        <Link to="/terms-of-service" className="text-slate-300 hover:text-white text-xs font-medium transition-colors">
                             Terms of Service
                         </Link>
-                        <Link to="/contact" className="text-slate-500 hover:text-white text-xs font-medium transition-colors">
+                        <Link to="/contact" className="text-slate-300 hover:text-white text-xs font-medium transition-colors">
                             Support
                         </Link>
                     </div>

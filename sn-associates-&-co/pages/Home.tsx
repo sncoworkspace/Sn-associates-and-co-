@@ -527,7 +527,7 @@ const Home: React.FC = () => {
                     <item.icon size={24} />
                   </div>
                   <div>
-                    <h4 className="text-xl font-bold text-white mb-1">{item.title}</h4>
+                    <h3 className="text-xl font-bold text-white mb-1">{item.title}</h3>
                     <p className="text-slate-300 text-sm leading-relaxed">{item.desc}</p>
                   </div>
                 </div>

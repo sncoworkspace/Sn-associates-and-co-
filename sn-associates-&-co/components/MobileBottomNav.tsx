@@ -56,13 +56,13 @@ const MobileBottomNav: React.FC = () => {
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex flex-col items-center justify-center py-1 text-emerald-600 hover:text-emerald-700 transition-colors"
+          className="flex flex-col items-center justify-center py-1 text-emerald-700 hover:text-emerald-800 transition-colors"
           title="Chat on WhatsApp"
         >
-          <div className="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md shadow-emerald-500/20 active:scale-95 transition-transform">
-            <MessageCircle size={18} fill="white" className="text-emerald-500" />
+          <div className="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-md shadow-emerald-500/20 active:scale-95 transition-transform">
+            <MessageCircle size={18} fill="white" className="text-emerald-600" />
           </div>
-          <span className="text-[10px] mt-0.5 font-bold text-emerald-600">WhatsApp</span>
+          <span className="text-[10px] mt-0.5 font-bold text-emerald-700">WhatsApp</span>
         </a>
 
         {/* 4. Call (Direct Dial) */}
