@@ -52,7 +52,10 @@ export const emailService = {
     sendEmail: async (to: string | string[], subject: string, html: string) => {
         try {
             // Secure serverless Netlify function call (never exposes API keys to client)
-            const endpoint = 'https://sn-associates-and-co.netlify.app/.netlify/functions/send-email';
+            const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.hostname.startsWith('192.168.'));
+            const endpoint = isLocal
+                ? 'https://snassociatesandco.com/.netlify/functions/send-email'
+                : '/.netlify/functions/send-email';
             const response = await fetch(endpoint, {
                 method: 'POST',
                 headers: {
