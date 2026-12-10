@@ -1,4 +1,12 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /auth/callback
+Disallow: /checkout
+Disallow: /cart
+Disallow: /order-success
+Disallow: /my-learning
+Disallow: /reset-password
+Disallow: /enrollment
 
 Sitemap: https://snassociatesandco.com/sitemap.xml

@@ -1,6 +1,6 @@
-
 import React from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import {
   GraduationCap, Briefcase, Rocket, CheckCircle2, Phone, Clock, Star, Users,
   MapPin, ArrowRight, ShieldCheck, HeartHandshake, BookOpen, Globe, Lightbulb, Loader2
@@ -28,6 +28,19 @@ const SnacAcademy: React.FC = () => {
 
   return (
     <div className="bg-white min-h-screen font-sans">
+      <Helmet>
+        <title>SNAC Academy | Professional Finance, Tax & Corporate Law Training</title>
+        <meta
+          name="description"
+          content="Practical career-ready training programs in GST, Tally, Corporate Accounting, and Tax Filing mentored by practicing Chartered Accountants."
+        />
+        <link rel="canonical" href="https://snassociatesandco.com/snac-academy" />
+        <meta name="robots" content="index, follow" />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content="SNAC Academy | Professional Finance, Tax & Corporate Law Training" />
+        <meta property="og:description" content="Practical career-ready training programs in GST, Tally, Corporate Accounting, and Tax Filing mentored by practicing Chartered Accountants." />
+        <meta property="og:url" content="https://snassociatesandco.com/snac-academy" />
+      </Helmet>
       {/* Hero Section */}
       <section className="bg-[#0f172a] text-white py-24 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-1/2 h-full bg-blue-600/5 -skew-x-12 translate-x-1/2"></div>
@@ -38,7 +51,7 @@ const SnacAcademy: React.FC = () => {
               Launch Your Own <br />
               <span className="text-blue-500 italic">Tax Consultant Empire.</span>
             </h1>
-            <p className="text-slate-400 text-xl leading-relaxed mb-12 max-w-3xl">
+            <p className="text-slate-300 text-xl leading-relaxed mb-12 max-w-3xl">
               We don't just teach theory. We build <strong>business mindsets</strong>. SNAC Academy trains professionals and students to master GST and Taxation so they can start their own expert offices immediately after education—no 5-year clerkship required.
             </p>
             <div className="flex flex-col sm:flex-row gap-5">
@@ -87,7 +100,7 @@ const SnacAcademy: React.FC = () => {
               <div className="absolute -bottom-10 -right-10 bg-slate-900 text-white p-8 rounded-3xl shadow-2xl max-w-xs animate-bounce-slow">
                 <Star className="text-yellow-400 mb-4" fill="currentColor" />
                 <p className="font-bold text-lg mb-2">100% Practical</p>
-                <p className="text-xs text-slate-400">Everything you learn is applied to real business scenarios we handle in our firm every day.</p>
+                <p className="text-xs text-slate-300">Everything you learn is applied to real business scenarios we handle in our firm every day.</p>
               </div>
             </div>
           </div>
@@ -120,9 +133,9 @@ const SnacAcademy: React.FC = () => {
                     {idx === 0 ? <Clock size={28} /> : idx === 1 ? <Rocket size={28} /> : <Briefcase size={28} />}
                   </div>
                   <h3 className={`text-2xl font-bold mb-2 ${idx === 1 && internships.length === 3 ? 'text-white' : 'text-slate-900'}`}>{program.title}</h3>
-                  <p className="text-slate-400 text-sm mb-6">{program.description}</p>
+                  <p className={`text-sm mb-6 ${idx === 1 && internships.length === 3 ? 'text-slate-300' : 'text-slate-600'}`}>{program.description}</p>
                   <div className={`text-4xl font-black mb-8 ${idx === 1 && internships.length === 3 ? 'text-blue-400' : 'text-slate-900'}`}>
-                    ₹{program.price}<span className="text-sm font-normal text-slate-400 ml-1">/ program</span>
+                    ₹{program.price}<span className={`text-sm font-normal ml-1 ${idx === 1 && internships.length === 3 ? 'text-slate-300' : 'text-slate-500'}`}>/ program</span>
                   </div>
                   <ul className="space-y-4 mb-10">
                     {program.features.map((feature, fIdx) => (
@@ -156,22 +169,22 @@ const SnacAcademy: React.FC = () => {
             <div className="space-y-4">
               <div className="text-blue-500 font-bold text-4xl mb-4"><Lightbulb size={40} /></div>
               <h4 className="text-xl font-bold">GST Mastery</h4>
-              <p className="text-slate-400 text-sm">GSTR-1, GSTR-3B, Registration, and Scrutiny handling on live portals.</p>
+              <p className="text-slate-300 text-sm">GSTR-1, GSTR-3B, Registration, and Scrutiny handling on live portals.</p>
             </div>
             <div className="space-y-4">
               <div className="text-purple-500 font-bold text-4xl mb-4"><BookOpen size={40} /></div>
               <h4 className="text-xl font-bold">ITR Mastery</h4>
-              <p className="text-slate-400 text-sm">Filing for Salaried, Business, and Corporates with expert tax planning.</p>
+              <p className="text-slate-300 text-sm">Filing for Salaried, Business, and Corporates with expert tax planning.</p>
             </div>
             <div className="space-y-4">
               <div className="text-amber-500 font-bold text-4xl mb-4"><Globe size={40} /></div>
               <h4 className="text-xl font-bold">Registration Expert</h4>
-              <p className="text-slate-400 text-sm">MSME, FSSAI, Shop Act, and Company registration procedures.</p>
+              <p className="text-slate-300 text-sm">MSME, FSSAI, Shop Act, and Company registration procedures.</p>
             </div>
             <div className="space-y-4">
               <div className="text-green-500 font-bold text-4xl mb-4"><ShieldCheck size={40} /></div>
               <h4 className="text-xl font-bold">Accounting Pro</h4>
-              <p className="text-slate-400 text-sm">Mastering Tally Prime and generating audit-ready financial statements.</p>
+              <p className="text-slate-300 text-sm">Mastering Tally Prime and generating audit-ready financial statements.</p>
             </div>
           </div>
         </div>

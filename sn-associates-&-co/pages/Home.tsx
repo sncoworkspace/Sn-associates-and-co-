@@ -3,79 +3,170 @@ import React, { useState, useEffect } from 'react';
 import { settingsDb } from '../services/localDb';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { ArrowRight, CheckCircle, FileText, Building, Scale, Briefcase, ChevronRight, Shield, Zap, Globe, PhoneCall, CheckCircle2, Star, BookOpen } from 'lucide-react';
+import { ArrowRight, CheckCircle, FileText, Building, Scale, Briefcase, ChevronRight, Shield, Zap, Globe, PhoneCall, CheckCircle2, Star, BookOpen, HelpCircle, ChevronDown, ShieldCheck, Award } from 'lucide-react';
 
-const heroImages = [
-  "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&q=80&w=1920", // Calculator & Financial Documents
-  "https://images.unsplash.com/photo-1589829085413-56de8ae18c73?auto=format&fit=crop&q=80&w=1920", // Legal Gavel & Books
-  "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&q=80&w=1920", // Auditing/Planning on Laptop
-  "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&q=80&w=1920"  // Client Meeting
+const faqs = [
+  {
+    question: "What legal and tax services does SN Associates & Co provide in Bangalore?",
+    answer: "SN Associates & Co provides comprehensive advisory services including Business Entity Incorporation (Private Limited, LLP, OPC, Partnership), GST Registration & Monthly Filing, Income Tax Returns (ITR), Statutory & Tax Audits, Startup India Registration, Virtual CFO services, and Corporate Legal Drafting."
+  },
+  {
+    question: "Where is the SN Associates & Co office located in Bangalore?",
+    answer: "Our head office is centrally located at #1, 1st Floor, Electronic City Main Road, Bettadasanapura, Bangalore, Karnataka - 560100. We serve clients across Electronic City Phase 1 & 2, HSR Layout, Koramangala, Whitefield, and nationwide across India."
+  },
+  {
+    question: "How can I book an in-person or virtual consultation with an expert?",
+    answer: "You can easily schedule a consultation online through our Book Consultation page (/book-consultation), contact our advisory desk directly at +91 7406581456, or chat with our team via WhatsApp for immediate support."
+  },
+  {
+    question: "What documents are required to register a Private Limited Company or LLP?",
+    answer: "The primary documents needed are PAN cards, Aadhaar cards/passports, and photographs of directors/partners, bank statements as address proof, and electricity bill or NOC for the registered office address in Bangalore. Our team handles name approval, digital signatures (DSC), DIN, and MOA/AOA drafting."
+  },
+  {
+    question: "Do you offer monthly GST filing and annual ROC compliance packages for startups?",
+    answer: "Yes, we offer complete end-to-end annual retainers for startups and MSMEs covering monthly GSTR-1 and GSTR-3B filings, quarterly TDS returns, annual ROC filings (AOC-4 & MGT-7), statutory book-keeping, and board meeting resolutions."
+  }
+];
+
+const heroSlides = [
+  {
+    desktopUrl: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&q=80&w=1920",
+    mobileUrl: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&q=80&w=800",
+    alt: "SN Associates & Co Tax & Legal Financial Planning Documents in Bangalore"
+  },
+  {
+    desktopUrl: "https://images.unsplash.com/photo-1589829085413-56de8ae18c73?auto=format&fit=crop&q=80&w=1920",
+    mobileUrl: "https://images.unsplash.com/photo-1589829085413-56de8ae18c73?auto=format&fit=crop&q=80&w=800",
+    alt: "Corporate Law, Statutory Compliance & Legal Advisory Bangalore"
+  },
+  {
+    desktopUrl: "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&q=80&w=1920",
+    mobileUrl: "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&q=80&w=800",
+    alt: "Auditing, Financial Planning and Bookkeeping Experts Bangalore"
+  },
+  {
+    desktopUrl: "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&q=80&w=1920",
+    mobileUrl: "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&q=80&w=800",
+    alt: "Client Business Consultation with Tax & Legal Advisors"
+  }
 ];
 
 const serviceCategories = [
   {
     icon: Building,
     title: "1. Business Entity Incorporation & Registration",
+    path: "/services/company-registration",
     items: [
-      "Proprietorship Registration", "Partnership Firm Registration", "LLP Registration",
-      "Private Limited Company Registration", "One Person Company (OPC)",
+      "Private Limited Company Registration", "Limited Liability Partnership (LLP)",
+      "One Person Company (OPC)", "Partnership & Proprietorship Setup",
       "Trust, Society & Section 8 Company", "Nidhi Company Registration", "Indian & Foreign Subsidiary Setup"
     ],
-    color: "blue"
+    bgGrad: "from-blue-600 to-blue-400",
+    hoverGlow: "from-blue-500/10",
+    textAccent: "text-blue-400"
   },
   {
     icon: FileText,
     title: "2. Post-Incorporation & Business Registrations",
+    path: "/services/gst-registration-filing",
     items: [
       "PAN & TAN Application", "GST Registration & Amendments", "MSME (Udyam) Registration",
       "Shop & Establishment License", "PF & ESI Registration", "Trade & FSSAI (Food) License",
       "Startup India Registration"
     ],
-    color: "cyan"
+    bgGrad: "from-cyan-600 to-cyan-400",
+    hoverGlow: "from-cyan-500/10",
+    textAccent: "text-cyan-400"
   },
   {
     icon: Scale,
     title: "3. Tax & Legal Compliance Services",
+    path: "/services/income-tax-filing",
     items: [
-      "Income Tax Advisory & ITR Filing", "Income Tax & GST Audit", "E-TDS Filing",
-      "Representation & Appeals", "ROC Annual Filings", "FDI & FEMA Compliance",
-      "Share Transfer & Reporting"
+      "Income Tax Advisory & ITR Filing", "Corporate Tax & Transfer Pricing",
+      "Income Tax & GST Audit", "E-TDS / TCS Filing & Rectification",
+      "Representation & Appeals", "FDI & FEMA Compliance"
     ],
-    color: "purple"
+    bgGrad: "from-purple-600 to-purple-400",
+    hoverGlow: "from-purple-500/10",
+    textAccent: "text-purple-400"
   },
   {
     icon: Briefcase,
     title: "4. Outsourcing, Accounting & CFO Services",
+    path: "/services/audit",
     items: [
-      "Virtual CFO Services", "Outsourced Accounting & Bookkeeping", "Payroll & Labour Law",
-      "CMA Data & Project Reports", "Business Valuation", "Due Diligence Services",
-      "Registered Valuer Services"
+      "Virtual CFO Services & Strategy", "Outsourced Accounting & Bookkeeping",
+      "Payroll & Labour Law Compliance", "CMA Data & Project Reports",
+      "Business Valuation & Due Diligence", "Registered Valuer Services"
     ],
-    color: "indigo"
+    bgGrad: "from-indigo-600 to-indigo-400",
+    hoverGlow: "from-indigo-500/10",
+    textAccent: "text-indigo-400"
+  },
+  {
+    icon: ShieldCheck,
+    title: "5. Corporate Governance & ROC Compliances",
+    path: "/services/company-registration",
+    items: [
+      "AOC-4 & MGT-7 Annual Filing", "Director KYC & DIN (DIR-3 KYC)",
+      "Change in Directors / Registered Office", "Increase in Authorised Capital",
+      "Secretarial Audit Certification", "Company Strike-Off (STK-2)"
+    ],
+    bgGrad: "from-rose-600 to-rose-400",
+    hoverGlow: "from-rose-500/10",
+    textAccent: "text-rose-400"
+  },
+  {
+    icon: Award,
+    title: "6. Trademark & Intellectual Property (IP)",
+    path: "/services/trademark-registration",
+    items: [
+      "Trademark Search & Brand Filing", "Trademark Objection Reply",
+      "Trademark Hearing Representation", "Copyright Registration",
+      "Patent Search & Advisory", "Design Registration"
+    ],
+    bgGrad: "from-amber-600 to-amber-400",
+    hoverGlow: "from-amber-500/10",
+    textAccent: "text-amber-400"
   },
   {
     icon: Zap,
-    title: "5. Digital, Technology & Growth Services",
+    title: "7. Digital, Technology & Growth Services",
+    path: "/services",
     items: [
-      "Website Design & Development", "SEO-Optimized Business Websites", "Digital Marketing & Promotion",
-      "Social Media Marketing (SMM)", "Google Ads Campaigns", "Lead Generation & Branding"
+      "Website Design & Development", "SEO-Optimized Business Websites",
+      "Digital Marketing & Promotion", "Social Media Marketing (SMM)",
+      "Google Ads Campaigns", "Lead Generation & Branding"
     ],
-    color: "emerald"
+    bgGrad: "from-emerald-600 to-emerald-400",
+    hoverGlow: "from-emerald-500/10",
+    textAccent: "text-emerald-400"
   },
   {
     icon: BookOpen,
-    title: "6. SNAC Academy: Professional Training",
+    title: "8. SNAC Academy: Professional Training",
+    path: "/academy",
     items: [
-      "GST Master Course (Practical)", "ITR Master Course", "Compliance Guides & Toolkits",
-      "Internship Programs", "Business Strategy E-Books"
+      "GST Master Course (Practical)", "ITR Master Course & E-filing",
+      "Compliance Guides & Toolkits", "Internship Programs",
+      "Business Strategy E-Books"
     ],
-    color: "amber"
+    bgGrad: "from-sky-600 to-sky-400",
+    hoverGlow: "from-sky-500/10",
+    textAccent: "text-sky-400"
   }
 ];
 
 const Home: React.FC = () => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
   const [siteSettings, setSiteSettings] = useState(settingsDb.getSettings());
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
+
+  const toggleFaq = (idx: number) => {
+    setOpenFaqIndex(prev => prev === idx ? null : idx);
+  };
 
   useEffect(() => {
     const handleSettingsUpdate = () => {
@@ -85,45 +176,79 @@ const Home: React.FC = () => {
     return () => window.removeEventListener('site-settings-updated', handleSettingsUpdate);
   }, []);
 
-  // Slider Logic: Change image every 4 seconds
+  // Slider Logic: Change image every 5 seconds, respecting reduced motion, tab visibility, and user pause
   useEffect(() => {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion || isPaused) return;
+
     const timer = setInterval(() => {
-      setCurrentImageIndex((prevIndex) => (prevIndex + 1) % heroImages.length);
-    }, 4000);
+      if (document.visibilityState === 'visible') {
+        setCurrentImageIndex((prevIndex) => (prevIndex + 1) % heroSlides.length);
+      }
+    }, 5000);
 
     return () => clearInterval(timer);
-  }, []);
+  }, [isPaused]);
 
   return (
     <div className="flex flex-col bg-slate-900 min-h-screen text-slate-100 font-sans selection:bg-blue-500 selection:text-white relative">
       <Helmet>
-        <title>SN Associates & Co | Chartered Accountants in Bangalore</title>
-        <meta name="description" content="Leading Chartered Accountants in Bangalore providing expert Tax, Audit, and Advisory services. Reliable financial solutions for businesses and individuals." />
+        <title>SN Associates & Co | Tax, Legal & Business Advisory Experts Bangalore</title>
+        <meta name="description" content="Leading Tax, Legal, Compliance & Business Advisory firm in Electronic City, Bangalore since 2015. Expert GST filing, ITR, Company Registration & Audits." />
+        <link rel="canonical" href="https://snassociatesandco.com/" />
+        <meta property="og:title" content="SN Associates & Co | Tax, Legal & Business Advisory Experts Bangalore" />
+        <meta property="og:description" content="Leading Tax, Legal, Compliance & Business Advisory firm in Electronic City, Bangalore since 2015. Expert GST filing, ITR, Company Registration & Audits." />
+        <meta property="og:url" content="https://snassociatesandco.com/" />
         <script type="application/ld+json">
           {JSON.stringify({
             "@context": "https://schema.org",
-            "@type": "ProfessionalService",
+            "@type": ["AccountingService", "LegalService"],
+            "@id": "https://snassociatesandco.com/#organization",
             "name": "SN Associates & Co",
             "url": "https://snassociatesandco.com/",
+            "telephone": "+917406581456",
+            "email": "audit.snassociates@gmail.com",
+            "priceRange": "₹₹",
             "address": {
               "@type": "PostalAddress",
-              "addressLocality": "Electronic City, Bangalore",
-              "addressRegion": "KA",
+              "streetAddress": "#1, 1st Floor, Electronic City Main Road, Bettadasanapura",
+              "addressLocality": "Bangalore",
+              "postalCode": "560100",
+              "addressRegion": "Karnataka",
               "addressCountry": "IN"
             },
-            "potentialAction": {
-              "@type": "SearchAction",
-              "target": "https://snassociatesandco.com/search?q={search_term_string}",
-              "query-input": "required name=search_term_string"
-            }
+            "geo": {
+              "@type": "GeoCoordinates",
+              "latitude": 12.8396,
+              "longitude": 77.6775
+            },
+            "areaServed": [
+              { "@type": "City", "name": "Bangalore" },
+              { "@type": "AdministrativeArea", "name": "Karnataka" },
+              { "@type": "Country", "name": "India" }
+            ]
+          })}
+        </script>
+        <script type="application/ld+json">
+          {JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": faqs.map(faq => ({
+              "@type": "Question",
+              "name": faq.question,
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": faq.answer
+              }
+            }))
           })}
         </script>
       </Helmet>
 
-      {/* Floating Book Call Button (Home Page Specific) */}
+      {/* Floating Book Call Button (Home Page Specific - Desktop Only) */}
       <Link
         to="/book-consultation"
-        className="fixed bottom-24 left-6 z-40 bg-amber-400 hover:bg-amber-500 text-slate-900 p-4 rounded-full shadow-[0_0_20px_rgba(251,191,36,0.4)] transition-all duration-300 hover:scale-110 flex items-center gap-2 group border border-amber-300 animate-bounce-slow"
+        className="hidden md:flex fixed bottom-24 left-6 z-40 bg-amber-400 hover:bg-amber-500 text-slate-900 p-4 rounded-full shadow-[0_0_20px_rgba(251,191,36,0.4)] transition-all duration-300 hover:scale-110 items-center gap-2 group border border-amber-300 animate-bounce-slow"
         aria-label="Book a Call"
       >
         <PhoneCall size={24} className="fill-slate-900/20" />
@@ -133,24 +258,40 @@ const Home: React.FC = () => {
       </Link>
 
       {/* --- 3D HERO SECTION WITH SLIDER --- */}
-      <section className="relative h-screen min-h-[600px] flex items-center justify-center overflow-hidden">
+      <section
+        className="relative h-screen min-h-[600px] flex items-center justify-center overflow-hidden"
+        aria-roledescription="carousel"
+        aria-label="Firm Overview & Key Services"
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+      >
 
         {/* Background Slider */}
-        {heroImages.map((img, index) => (
-          <div
-            key={index}
-            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${index === currentImageIndex ? 'opacity-100' : 'opacity-0'
+        {heroSlides.map((slide, index) => {
+          const isCurrent = index === currentImageIndex;
+          return (
+            <div
+              key={index}
+              className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
+                isCurrent ? 'opacity-100 z-0' : 'opacity-0 -z-10'
               }`}
-          >
-            <img
-              src={img}
-              alt={`Slide ${index + 1}`}
-              className="w-full h-full object-cover"
-            />
-            {/* Gradient Overlay for Text Readability */}
-            <div className="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-900/80 to-slate-900/40 backdrop-blur-[2px]"></div>
-          </div>
-        ))}
+              aria-hidden={!isCurrent}
+            >
+              <img
+                src={slide.desktopUrl}
+                srcSet={`${slide.mobileUrl} 800w, ${slide.desktopUrl} 1920w`}
+                sizes="100vw"
+                alt={slide.alt}
+                loading={index === 0 ? 'eager' : 'lazy'}
+                fetchPriority={index === 0 ? 'high' : 'auto'}
+                decoding={index === 0 ? 'sync' : 'async'}
+                className="w-full h-full object-cover"
+              />
+              {/* Gradient Overlay for Text Readability - deep high-contrast scrim */}
+              <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/90 to-slate-900/80 backdrop-blur-[2px]"></div>
+            </div>
+          );
+        })}
 
         {/* Floating Abstract Shapes for 3D Depth */}
         <div className="absolute top-20 left-10 w-32 h-32 bg-blue-500/20 rounded-full blur-3xl animate-pulse"></div>
@@ -163,13 +304,13 @@ const Home: React.FC = () => {
             {/* Trust Badges Container */}
             <div className="flex flex-wrap items-center gap-4 mb-8 justify-center md:justify-start">
               {/* Original Badge */}
-              <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-full px-5 py-2 animate-fadeIn shadow-[0_0_20px_rgba(59,130,246,0.3)] opacity-0" style={{ animationFillMode: 'forwards' }}>
+              <div className="inline-flex items-center gap-2 bg-slate-900/70 backdrop-blur-md border border-white/20 rounded-full px-5 py-2 shadow-[0_0_20px_rgba(59,130,246,0.3)]">
                 <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
                 <span className="text-cyan-300 text-[10px] font-bold tracking-widest uppercase">Trusted Since 2015</span>
               </div>
 
               {/* New Google Review Badge */}
-              <Link to="/testimonials" className="inline-flex items-center gap-2.5 bg-white/10 backdrop-blur-md border border-white/20 rounded-full pl-2 pr-5 py-2 animate-fadeIn shadow-[0_0_20px_rgba(251,191,36,0.2)] hover:bg-white/20 transition-all opacity-0 group" style={{ animationFillMode: 'forwards', animationDelay: '200ms' }}>
+              <Link to="/testimonials" className="inline-flex items-center gap-2.5 bg-slate-900/70 backdrop-blur-md border border-white/20 rounded-full pl-2 pr-5 py-2 shadow-[0_0_20px_rgba(251,191,36,0.2)] hover:bg-slate-800/80 transition-all group">
                 <div className="w-6 h-6 bg-white rounded-full flex items-center justify-center p-1 shadow-inner">
                   <img
                     src="https://www.google.com/images/branding/googleg/1x/googleg_standard_color_128dp.png"
@@ -185,10 +326,10 @@ const Home: React.FC = () => {
             </div>
 
             <h1 className={`${siteSettings.homeHeroTitleSize} font-bold leading-tight mb-6 drop-shadow-lg font-serif`}>
-              <span className="block bg-clip-text text-transparent bg-gradient-to-r from-white via-blue-100 to-slate-400 animate-fadeInUp opacity-0" style={{ animationFillMode: 'forwards', animationDelay: '400ms' }}>
+              <span className="block bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-100 to-blue-200">
                 Future-Ready
               </span>
-              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-400 relative animate-fadeInUp opacity-0" style={{ animationFillMode: 'forwards', animationDelay: '600ms' }}>
+              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300 relative">
                 Tax, Legal & Tech
                 {/* Underline Glow */}
                 <svg className="absolute w-full h-3 -bottom-1 left-0 text-blue-500 opacity-60" viewBox="0 0 100 10" preserveAspectRatio="none">
@@ -197,11 +338,11 @@ const Home: React.FC = () => {
               </span>
             </h1>
 
-            <p className="text-lg md:text-2xl text-white mb-10 max-w-2xl mx-auto md:mx-0 leading-relaxed font-light animate-fadeInUp opacity-0" style={{ animationFillMode: 'forwards', animationDelay: '800ms' }}>
+            <p className="text-lg md:text-2xl text-slate-100 mb-10 max-w-2xl mx-auto md:mx-0 leading-relaxed font-normal drop-shadow">
               Tax, Legal, Tech, and Growth—All Under One Roof. Experience the next generation of statutory excellence since 2015.
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-6 justify-center md:justify-start animate-fadeInUp opacity-0" style={{ animationFillMode: 'forwards', animationDelay: '1000ms' }}>
+            <div className="flex flex-col sm:flex-row gap-6 justify-center md:justify-start">
               <Link
                 to="/book-consultation"
                 className="group relative px-8 py-4 bg-gradient-to-r from-blue-600 to-blue-500 rounded-xl font-bold text-white shadow-lg shadow-blue-500/30 overflow-hidden transform transition-all hover:scale-105 hover:shadow-blue-500/50"
@@ -222,16 +363,31 @@ const Home: React.FC = () => {
             </div>
 
             {/* Slider Indicators */}
-            <div className="mt-12 flex items-center justify-center md:justify-start gap-3">
-              {heroImages.map((_, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => setCurrentImageIndex(idx)}
-                  className={`h-1 rounded-full transition-all duration-300 ${idx === currentImageIndex ? 'w-8 bg-blue-400' : 'w-2 bg-slate-600 hover:bg-slate-500'
-                    }`}
-                  aria-label={`Go to slide ${idx + 1}`}
-                />
-              ))}
+            <div className="mt-12 flex items-center justify-center md:justify-start gap-3" role="tablist" aria-label="Hero slide navigation">
+              {heroSlides.map((slide, idx) => {
+                const isActive = idx === currentImageIndex;
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setCurrentImageIndex(idx)}
+                    onFocus={() => setIsPaused(true)}
+                    onBlur={() => setIsPaused(false)}
+                    className="group py-2 px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 rounded"
+                    aria-label={`Go to slide ${idx + 1}: ${slide.alt}`}
+                    aria-selected={isActive}
+                    role="tab"
+                  >
+                    <span
+                      className={`block h-1.5 rounded-full transition-all duration-300 ${
+                        isActive
+                          ? 'w-8 bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.6)]'
+                          : 'w-2.5 bg-slate-600 group-hover:bg-slate-400'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
             </div>
 
           </div>
@@ -276,34 +432,36 @@ const Home: React.FC = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {serviceCategories.map((cat, idx) => (
-              <div key={idx} className="group relative bg-slate-800/40 backdrop-blur-md border border-white/5 rounded-3xl p-8 hover:bg-slate-800/60 transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_20px_50px_rgba(0,0,0,0.3)]">
-                <div className={`absolute inset-0 bg-gradient-to-br from-${cat.color}-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity rounded-3xl`}></div>
+              <div key={idx} className="group relative bg-slate-800/40 backdrop-blur-md border border-white/5 rounded-3xl p-6 hover:bg-slate-800/60 transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_20px_50px_rgba(0,0,0,0.3)] flex flex-col justify-between">
+                <div className={`absolute inset-0 bg-gradient-to-br ${cat.hoverGlow} to-transparent opacity-0 group-hover:opacity-100 transition-opacity rounded-3xl pointer-events-none`}></div>
 
-                <div className={`w-14 h-14 bg-gradient-to-br from-${cat.color}-600 to-${cat.color}-400 rounded-2xl flex items-center justify-center text-white mb-6 shadow-lg group-hover:rotate-6 transition-transform`}>
-                  <cat.icon size={28} />
+                <div>
+                  <div className={`w-12 h-12 bg-gradient-to-br ${cat.bgGrad} rounded-2xl flex items-center justify-center text-white mb-5 shadow-lg group-hover:rotate-6 transition-transform`}>
+                    <cat.icon size={24} />
+                  </div>
+
+                  <h3 className="text-lg font-bold text-white mb-3 group-hover:text-blue-300 transition-colors leading-snug">{cat.title}</h3>
+                  <ul className="space-y-2 mb-6">
+                    {cat.items.slice(0, 4).map((item, i) => (
+                      <li key={i} className="group/item">
+                        <Link to={cat.path} className="flex items-start gap-2 text-xs text-slate-200 hover:text-blue-400 transition-colors">
+                          <ChevronRight size={12} className="mt-1 text-blue-500 shrink-0 group-hover/item:translate-x-1 transition-transform" />
+                          <span>{item}</span>
+                        </Link>
+                      </li>
+                    ))}
+                    {cat.items.length > 4 && (
+                      <li className="text-[10px] text-slate-300 font-bold uppercase tracking-widest pl-5 mt-2">
+                        + {cat.items.length - 4} More Services
+                      </li>
+                    )}
+                  </ul>
                 </div>
 
-                <h3 className="text-xl font-bold text-white mb-4 group-hover:text-blue-300 transition-colors">{cat.title}</h3>
-                <ul className="space-y-2 mb-8">
-                  {cat.items.slice(0, 4).map((item, i) => (
-                    <li key={i} className="group/item">
-                      <Link to="/services" className="flex items-start gap-2 text-xs text-slate-200 hover:text-blue-400 transition-colors">
-                        <ChevronRight size={12} className="mt-1 text-blue-500 shrink-0 group-hover/item:translate-x-1 transition-transform" />
-                        <span>{item}</span>
-                      </Link>
-                    </li>
-                  ))}
-                  {cat.items.length > 4 && (
-                    <li className="text-[10px] text-slate-300 font-bold uppercase tracking-widest pl-5 mt-2">
-                      + {cat.items.length - 4} More Specialized Services
-                    </li>
-                  )}
-                </ul>
-
-                <Link to="/services" className={`inline-flex items-center gap-2 text-${cat.color}-400 font-bold uppercase text-[10px] tracking-widest hover:gap-4 transition-all`}>
-                  Expand Domain <ChevronRight size={14} />
+                <Link to={cat.path} className={`inline-flex items-center gap-2 ${cat.textAccent} font-bold uppercase text-[10px] tracking-widest hover:gap-4 transition-all pt-3 border-t border-white/5`}>
+                  Explore Domain <ChevronRight size={14} />
                 </Link>
               </div>
             ))}
@@ -369,8 +527,8 @@ const Home: React.FC = () => {
                     <item.icon size={24} />
                   </div>
                   <div>
-                    <h4 className="text-xl font-bold text-white mb-1">{item.title}</h4>
-                    <p className="text-slate-400 text-sm leading-relaxed">{item.desc}</p>
+                    <h3 className="text-xl font-bold text-white mb-1">{item.title}</h3>
+                    <p className="text-slate-300 text-sm leading-relaxed">{item.desc}</p>
                   </div>
                 </div>
               ))}
@@ -381,6 +539,52 @@ const Home: React.FC = () => {
                 Read our full story <ArrowRight className="group-hover:translate-x-1 transition-transform" />
               </Link>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* --- FAQ SECTION WITH ACCORDION & FAQPAGE SCHEMA --- */}
+      <section className="py-24 bg-slate-950/60 border-t border-b border-white/5 relative">
+        <div className="container mx-auto px-4 max-w-4xl relative z-10">
+          <div className="text-center mb-14">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-bold tracking-wider uppercase mb-4">
+              <HelpCircle size={14} /> Frequently Asked Questions
+            </div>
+            <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
+              Frequently Asked <span className="text-blue-500">Questions</span>
+            </h2>
+            <p className="text-slate-300 text-base md:text-lg max-w-2xl mx-auto">
+              Clear, practical answers about our business incorporation, tax filing, and legal advisory services in Electronic City, Bangalore.
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            {faqs.map((faq, index) => {
+              const isOpen = openFaqIndex === index;
+              return (
+                <div
+                  key={index}
+                  className="rounded-2xl bg-slate-900/80 border border-white/10 hover:border-blue-500/40 transition-colors overflow-hidden shadow-lg"
+                >
+                  <button
+                    onClick={() => toggleFaq(index)}
+                    className="w-full p-6 text-left flex items-center justify-between gap-4 font-semibold text-white hover:text-blue-400 transition-colors"
+                    aria-expanded={isOpen}
+                  >
+                    <span className="text-base md:text-lg">{faq.question}</span>
+                    <ChevronDown
+                      size={20}
+                      className={`text-blue-400 shrink-0 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="px-6 pb-6 text-slate-300 text-sm md:text-base leading-relaxed border-t border-white/5 pt-4">
+                      {faq.answer}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>

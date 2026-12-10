@@ -1,5 +1,5 @@
-
 import React from 'react';
+import { Helmet } from 'react-helmet-async';
 import { Briefcase, MapPin, Clock, ArrowRight, CheckCircle2, Star, Zap, Users, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -41,6 +41,19 @@ const Careers: React.FC = () => {
 
   return (
     <div className="bg-white min-h-screen">
+      <Helmet>
+        <title>Careers & Internship Opportunities | SN Associates & Co</title>
+        <meta
+          name="description"
+          content="Join our team of Chartered Accountants, tax consultants, and corporate law specialists in Bangalore. Explore open positions and articleship roles."
+        />
+        <link rel="canonical" href="https://snassociatesandco.com/careers" />
+        <meta name="robots" content="index, follow" />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content="Careers & Internship Opportunities | SN Associates & Co" />
+        <meta property="og:description" content="Join our team of Chartered Accountants, tax consultants, and corporate law specialists in Bangalore. Explore open positions and articleship roles." />
+        <meta property="og:url" content="https://snassociatesandco.com/careers" />
+      </Helmet>
       {/* Hero Section */}
       <section className="bg-slate-900 text-white py-20 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-1/3 h-full bg-blue-600/10 -skew-x-12 translate-x-1/2"></div>

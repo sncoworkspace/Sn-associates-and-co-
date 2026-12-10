@@ -2,7 +2,7 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../services/supabase';
-import { authService } from '../services/authService';
+import { authService, isAuthorizedAdmin } from '../services/authService';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 
@@ -27,7 +27,7 @@ const AuthCallback: React.FC = () => {
           toast.success("Welcome back, " + (syncResult.user?.name || 'User'));
           
           // Route based on role
-          if (syncResult.user?.role === 'admin') {
+          if (syncResult.user?.role === 'admin' && isAuthorizedAdmin(syncResult.user?.email)) {
             navigate('/admin');
           } else {
             navigate('/my-learning');

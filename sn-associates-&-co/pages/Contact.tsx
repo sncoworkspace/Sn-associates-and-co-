@@ -1,9 +1,11 @@
 
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Mail, Phone, MapPin, Send, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
+import { Helmet } from 'react-helmet-async';
+import { Mail, Phone, MapPin, Send, CheckCircle, AlertCircle, Loader2, Linkedin, Instagram, Twitter, Youtube, Facebook, MessageCircle, ExternalLink } from 'lucide-react';
 import { formDb } from '../services/localDb';
 import { ADS_ID } from '../components/Analytics';
+import { SOCIAL_LINKS } from '../data/socialData';
 
 const Contact: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -22,13 +24,21 @@ const Contact: React.FC = () => {
       email: formData.get('email'),
       phone: formData.get('phone'),
       service: formData.get('service'),
+      company: formData.get('company'),
       message: formData.get('message'),
       created_at: new Date().toISOString()
     };
 
     try {
-      // Logic consolidated into formDb.submitContact
-      await formDb.submitContact(submissionData);
+      // Use the new backend leads endpoint for email notifications
+      const API_URL = import.meta.env.VITE_API_URL || '';
+      const response = await fetch(`${API_URL}/api/leads`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(submissionData)
+      });
+
+      if (!response.ok) throw new Error('Failed to submit lead');
 
       // Trigger Google Ads Conversion
       if (window.gtag) {
@@ -49,6 +59,23 @@ const Contact: React.FC = () => {
 
   return (
     <div className="bg-slate-50 min-h-screen">
+      <Helmet>
+        <title>Contact Us | SN Associates & Co Bangalore Office</title>
+        <meta
+          name="description"
+          content="Get in touch with SN Associates & Co in Electronic City, Bangalore. Phone: +91 7406581456, Email: snco.workspace@gmail.com."
+        />
+        <link rel="canonical" href="https://snassociatesandco.com/contact" />
+        <meta name="robots" content="index, follow" />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content="Contact Us | SN Associates & Co Bangalore Office" />
+        <meta property="og:description" content="Get in touch with SN Associates & Co in Electronic City, Bangalore. Phone: +91 7406581456, Email: snco.workspace@gmail.com." />
+        <meta property="og:url" content="https://snassociatesandco.com/contact" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="Contact Us | SN Associates & Co Bangalore Office" />
+        <meta name="twitter:description" content="Get in touch with SN Associates & Co in Electronic City, Bangalore. Phone: +91 7406581456, Email: snco.workspace@gmail.com." />
+        <meta name="twitter:url" content="https://snassociatesandco.com/contact" />
+      </Helmet>
       <div className="bg-slate-900 text-white py-16">
         <div className="container mx-auto px-4 text-center">
           <h1 className="text-4xl font-bold mb-4 text-white">Contact Us</h1>
@@ -99,6 +126,36 @@ const Contact: React.FC = () => {
                     <p className="text-slate-600">audit.snassociates@gmail.com</p>
                   </div>
                 </div>
+
+                {/* Social Media Channels Grid */}
+                <div className="pt-4 border-t border-slate-200">
+                  <h3 className="font-bold text-slate-800 text-sm uppercase tracking-wider mb-3">Official Social Channels</h3>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                    {SOCIAL_LINKS.map((s) => (
+                      <a
+                        key={s.name}
+                        href={s.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2 p-2.5 bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl transition-all group shadow-2xs"
+                      >
+                        <div className="w-7 h-7 rounded-lg bg-slate-100 group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center text-slate-700 transition-colors shrink-0">
+                          {s.iconName === 'linkedin' && <Linkedin size={14} />}
+                          {s.iconName === 'instagram' && <Instagram size={14} />}
+                          {s.iconName === 'twitter' && <Twitter size={14} />}
+                          {s.iconName === 'youtube' && <Youtube size={14} />}
+                          {s.iconName === 'facebook' && <Facebook size={14} />}
+                          {s.iconName === 'whatsapp' && <MessageCircle size={14} />}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-slate-800 group-hover:text-blue-600 truncate">{s.name}</p>
+                          <p className="text-[10px] text-slate-400 truncate">{s.handle}</p>
+                        </div>
+                        <ExternalLink size={10} className="text-slate-300 group-hover:text-blue-500 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -139,17 +196,17 @@ const Contact: React.FC = () => {
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>
                 <label htmlFor="name" className="block text-sm font-medium text-slate-700 mb-2">Full Name</label>
-                <input type="text" id="name" name="name" required className="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" placeholder="John Doe" />
+                <input type="text" id="name" name="name" autoComplete="name" required className="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" placeholder="John Doe" />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">Email Address</label>
-                  <input type="email" id="email" name="email" required className="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" placeholder="john@example.com" />
+                  <input type="email" id="email" name="email" autoComplete="email" required className="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" placeholder="john@example.com" />
                 </div>
                 <div>
                   <label htmlFor="phone" className="block text-sm font-medium text-slate-700 mb-2">Phone Number</label>
-                  <input type="tel" id="phone" name="phone" required className="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" placeholder="+91 7406581456" />
+                  <input type="tel" id="phone" name="phone" autoComplete="tel" required className="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" placeholder="+91 7406581456" />
                 </div>
               </div>
 
@@ -169,6 +226,11 @@ const Contact: React.FC = () => {
                   <option value="Legal Services">Legal Services</option>
                   <option value="Other">Other</option>
                 </select>
+              </div>
+
+              <div>
+                <label htmlFor="company" className="block text-sm font-medium text-slate-700 mb-2">Company Name (Optional)</label>
+                <input type="text" id="company" name="company" autoComplete="organization" className="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" placeholder="Your Company Ltd" />
               </div>
 
               <div>

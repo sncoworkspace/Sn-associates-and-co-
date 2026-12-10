@@ -1,10 +1,11 @@
-import React, { useState, useRef } from 'react';
-import { ChevronLeft, ChevronRight, Clock, Globe, Calendar, CheckCircle, Loader2 } from 'lucide-react';
-
-// Google Apps Script URL (Reusing the one from Contact page for now, 
-// ensuring the script can handle the 'booking' type if you decide to update the script, 
-// otherwise it will just log the message in the message column)
-const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzxOJfHZ5vaORuZ1wgss2xpwl_VA41BEX37yyUNHeG4xcRR8EtjfkCLua7CN_Oh7ie0iQ/exec";
+import React, { useState, useRef, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, Clock, Globe, Calendar, CheckCircle, Loader2, Ban, ChevronDown, Users, Briefcase, Sparkles, ShieldCheck, CheckCircle2, PhoneCall } from 'lucide-react';
+import { formDb, paymentDb, authDb } from '../services/localDb';
+import { emailService } from '../services/emailService';
+import { APIClient } from '../services/apiClient';
+import AuthModal from '../components/AuthModal';
+import { ADS_ID } from '../components/Analytics';
 
 const timeSlots = [
   "10:00 AM", "10:30 AM", "11:00 AM", "11:30 AM",
@@ -14,263 +15,564 @@ const timeSlots = [
 ];
 
 const BookConsultation: React.FC = () => {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const prefilledService = searchParams.get('service') || '';
+
+  const [consultationType, setConsultationType] = useState<'free' | 'paid'>('free');
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
-  const [timezone, setTimezone] = useState("(GMT+5:30) Chennai, Kolkata, Mumbai, New Delhi");
-  const [step, setStep] = useState<'picker' | 'details' | 'success'>('picker');
+  const [step, setStep] = useState<'consultant' | 'picker' | 'details' | 'success'>('consultant');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  
+  const [bookedMap, setBookedMap] = useState<Record<string, string[]>>({});
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [consultants, setConsultants] = useState<any[]>([]);
+  const [selectedConsultant, setSelectedConsultant] = useState<any | null>({
+    id: "free-discovery",
+    name: "15-Min Free Strategy Call",
+    specialty: prefilledService ? `Inquiry for ${prefilledService}` : "Company Setup, GST & Accounting Discovery",
+    base_fee: 0
+  });
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  // Generate next 14 days
-  const getNextDays = (days: number) => {
+
+  const getBusinessDays = (count: number) => {
     const dates = [];
-    const today = new Date();
-    for (let i = 0; i < days; i++) {
-      const date = new Date(today);
-      date.setDate(today.getDate() + i);
-      dates.push(date);
+    let current = new Date();
+    while (dates.length < count) {
+      if (current.getDay() !== 0) { // Skip Sundays
+        dates.push(new Date(current));
+      }
+      current.setDate(current.getDate() + 1);
     }
     return dates;
   };
 
-  const dates = getNextDays(14);
+  const dates = getBusinessDays(14);
+
+
+  useEffect(() => {
+    const fetchConsultants = async () => {
+      try {
+        let list = await formDb.getConsultants();
+        if(!list || list.length === 0) {
+            // Mock fallback if DB is empty for demo purposes
+            list = [
+                { id: "1000-tier", name: 'General Tax & Details', specialty: 'General tax and details', base_fee: 1000 },
+                { id: "1500-tier", name: 'GST & Audit Expertise', specialty: 'GST and Audit expertise', base_fee: 1500 },
+                { id: "2000-tier", name: 'All Queries & Startup Solutions', specialty: 'All queries, complaints and startup solutions', base_fee: 2000 }
+            ];
+        }
+        setConsultants(list);
+      } catch (e) {
+         console.error(e);
+      }
+    };
+    fetchConsultants();
+  }, []);
+
+  useEffect(() => {
+    const fetchSlots = async () => {
+      if(!selectedConsultant) return;
+      const start = dates[0].toISOString().split('T')[0];
+      const end = dates[dates.length - 1].toISOString().split('T')[0];
+      try {
+        const slots = await formDb.getPublicBookedSlots(start, end, selectedConsultant.id);
+        const map: Record<string, string[]> = {};
+        slots.forEach((s: any) => {
+          if (!map[s.booked_date]) map[s.booked_date] = [];
+          map[s.booked_date].push(s.booked_time);
+        });
+        setBookedMap(map);
+      } catch (err) {
+        console.error("Failed to fetch slots", err);
+      }
+    };
+    fetchSlots();
+  }, [selectedConsultant]);
+
+  const getDateKey = (date: Date) => date.toISOString().split('T')[0];
+  const isTimeBooked = (time: string) => {
+    if (!selectedDate) return false;
+    const key = getDateKey(selectedDate);
+    return bookedMap[key]?.includes(time);
+  };
+
 
   const scrollDates = (direction: 'left' | 'right') => {
     if (scrollContainerRef.current) {
-      const scrollAmount = 200;
-      scrollContainerRef.current.scrollBy({
-        left: direction === 'left' ? -scrollAmount : scrollAmount,
-        behavior: 'smooth'
-      });
+      scrollContainerRef.current.scrollBy({ left: direction === 'left' ? -200 : 200, behavior: 'smooth' });
     }
   };
 
-  const formatDateDay = (date: Date) => {
-    return date.toLocaleDateString('en-US', { weekday: 'short' });
-  };
+  const processPayment = async (amount: number, contact: any) => {
+    // 1. Create Order AT THE SAME TIME as storing Pending DB entry to prevent race condition!
+    const order = await APIClient.post<any>('/api/create-order', { 
+        amount, 
+        currency: 'INR',
+        bookingDetails: {
+            consultant_id: selectedConsultant?.id,
+            date: getDateKey(selectedDate!),
+            time: selectedTime,
+            name: contact.name,
+            email: contact.email,
+            phone: contact.phone,
+            notes: contact.notes || "",
+            user_id: authDb.getCurrentUser()?.id || null
+        }
+    });
 
-  const formatDateNum = (date: Date) => {
-    return date.toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
-  };
+    return new Promise((resolve, reject) => {
+      if (!(window as any).Razorpay) {
+        reject(new Error('Razorpay SDK failed to load. Please check your internet connection or disable ad-blockers.'));
+        return;
+      }
 
-  const isSameDate = (d1: Date, d2: Date) => {
-    return d1.getDate() === d2.getDate() && 
-           d1.getMonth() === d2.getMonth() && 
-           d1.getFullYear() === d2.getFullYear();
+      const options = {
+        key: import.meta.env.VITE_RAZORPAY_KEY_ID, 
+        amount: order.amount,
+        currency: order.currency,
+        name: "SN Associates & Co",
+        description: `Consultation with ${selectedConsultant?.name}`,
+        image: "/logo-base.png",
+        order_id: order.id,
+        handler: async function (response: any) {
+          // 2. Verify Payment & Confirm DB Status Together
+          const verifyData = await APIClient.post<any>('/api/verify-payment', {
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_signature: response.razorpay_signature,
+            is_booking: true // Tells server to upgrade status to confirmed
+          });
+
+          if (verifyData.status === 'success') {
+            resolve({
+              orderId: response.razorpay_order_id,
+              paymentId: response.razorpay_payment_id
+            });
+          } else {
+            reject(new Error('Payment verification failed! Please contact support.'));
+          }
+        },
+        prefill: {
+          name: contact.name,
+          email: contact.email,
+          contact: contact.phone
+        },
+        theme: {
+          color: "#2563EB"
+        },
+        modal: {
+            ondismiss: function() {
+                reject(new Error("Payment cancelled."));
+            }
+        }
+      };
+
+      const rzp = new (window as any).Razorpay(options);
+      rzp.on('payment.failed', function (response: any) {
+        reject(new Error(response.error.description || 'Payment failed'));
+      });
+      rzp.open();
+    });
+
   };
 
   const handleBookingSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!selectedDate || !selectedTime) return;
+    if (!selectedDate || !selectedTime || !selectedConsultant) return;
 
     setIsSubmitting(true);
     const form = e.currentTarget;
     const formData = new FormData(form);
 
-    const bookingDateStr = selectedDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    const name = formData.get('name') as string;
+    const email = formData.get('email') as string;
+    const phone = formData.get('phone') as string;
+    const notes = formData.get('notes') as string;
+    const amount = Number(selectedConsultant.base_fee);
 
-    const payload = {
-      name: formData.get('name'),
-      email: formData.get('email'),
-      phone: formData.get('phone'),
-      service: "Consultation Booking", // Fixed service type
-      message: `Booking Request: ${bookingDateStr} at ${selectedTime} (${timezone}). User Note: ${formData.get('notes')}`,
-      timestamp: new Date().toISOString()
-    };
+    // --- Validation Logic ---
+    const errors: Record<string, string> = {};
+    if (!name || name.trim().length < 3) errors.name = "Full name is required (min 3 chars)";
+    
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!email || !emailRegex.test(email)) errors.email = "Please enter a valid email address";
+
+    // Clean phone number: remove non-digits
+    const cleanPhone = phone.replace(/\D/g, '');
+    // If it starts with 91 and has 12 digits, strip the 91
+    const finalPhone = (cleanPhone.length === 12 && cleanPhone.startsWith('91')) ? cleanPhone.slice(2) : cleanPhone;
+    
+    if (finalPhone.length !== 10) {
+      errors.phone = "Please enter a valid 10-digit phone number";
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      setIsSubmitting(false);
+      return;
+    }
+    setFormErrors({});
+    // ------------------------
 
     try {
-      await fetch(GOOGLE_SCRIPT_URL, {
-        method: 'POST',
-        body: JSON.stringify(payload),
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' }
+      let paymentId = `free_${Date.now()}`;
+      let orderId = `ord_free_${Date.now()}`;
+
+      if (amount > 0) {
+        // Paid In-Depth Advisory
+        const paymentDetails: any = await processPayment(amount, { name, email, phone, notes });
+        paymentId = paymentDetails.paymentId;
+        orderId = paymentDetails.orderId;
+      } else {
+        // Free 15-Minute Strategy Discovery Call: Book directly
+        await formDb.submitBooking({
+          name,
+          email,
+          phone,
+          date: getDateKey(selectedDate!),
+          time: selectedTime,
+          notes: `[Free Strategy Discovery] Service: ${prefilledService || selectedConsultant.name}. Notes: ${notes || 'None'}`,
+          payment_id: paymentId,
+          user_id: authDb.getCurrentUser()?.id || null
+        });
+      }
+
+      const currentUser = authDb.getCurrentUser();
+
+      // Store Payment / Booking Record
+      await paymentDb.createPayment({
+        userId: currentUser?.id,
+        name, email, phone,
+        serviceName: `Consultation - ${selectedConsultant.name}`,
+        amount: amount,
+        razorpayOrderId: orderId,
+        razorpayPaymentId: paymentId,
+        paymentStatus: amount === 0 ? 'free_consultation' : 'success',
+        createdAt: new Date().toISOString()
       });
+
+      // Send Confirmation Email
+      try {
+        await emailService.sendNotification('Consultation Booking', {
+          name,
+          email,
+          phone,
+          amount,
+          date: selectedDate?.toLocaleDateString(),
+          time: selectedTime,
+          service: `Consultation with ${selectedConsultant.name}`,
+          notes: notes || prefilledService,
+          payment_id: paymentId
+        });
+      } catch (emailErr) {
+        console.error("Failed to send confirmation email", emailErr);
+      }
+
       setStep('success');
-    } catch (error) {
-      console.error("Booking failed", error);
-      alert("Something went wrong. Please try again or call us directly.");
+
+      // Trigger Google Ads Conversion
+      if (window.gtag) {
+        window.gtag('event', 'conversion', {
+          'send_to': `${ADS_ID}/booked_consultation`, // Replace 'booked_consultation' with your actual label
+          'value': 1000.0,
+          'currency': 'INR',
+          'transaction_id': paymentId
+        });
+      }
+
+      // Step 3: Check Auth
+      if (!currentUser) {
+        setShowAuthModal(true);
+      }
+      // If logged in, they just see the success screen, and payment is already linked via userId above.
+
+    } catch (error: any) {
+      console.error(error);
+      alert(error.message || "Something went wrong. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      {/* Header */}
+    <div className="min-h-screen bg-slate-50 flex flex-col relative">
+      <AuthModal
+        isOpen={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        onLogin={() => navigate('/login?redirect=/dashboard')}
+        onRegister={() => navigate('/login?mode=register&redirect=/dashboard')}
+      />
+
       <div className="bg-slate-900 text-white py-12">
         <div className="container mx-auto px-4 text-center">
-          <h1 className="text-3xl font-bold mb-3">Book a Consultation</h1>
-          <p className="text-slate-300">Schedule a 1-on-1 session with our tax & legal experts.</p>
+          <h1 className="text-3xl font-bold mb-3 tracking-tight">Book a Consultation</h1>
+          <p className="text-slate-400 text-sm">Schedule a 1-on-1 expert session with our firm.</p>
         </div>
       </div>
 
       <div className="flex-grow container mx-auto px-4 py-12">
         <div className="max-w-3xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200">
           
-          {step === 'picker' && (
-            <div className="p-8">
-              {/* Section 1: Date Picker */}
-              <div className="mb-10">
-                <h2 className="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2">
-                  <Calendar size={20} className="text-blue-600" /> 
-                  When should we meet?
-                </h2>
-                
-                <div className="relative flex items-center">
-                  <button 
-                    onClick={() => scrollDates('left')}
-                    className="absolute left-0 z-10 p-2 bg-white border border-slate-200 rounded-full shadow-md text-slate-600 hover:bg-slate-50 -ml-4 md:-ml-6"
+          {step === 'consultant' && (
+            <div className="p-8 animate-fadeIn">
+              <div className="mb-8">
+                <div className="flex bg-slate-100 p-1.5 rounded-2xl border border-slate-200 mb-6">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConsultationType('free');
+                      setSelectedConsultant({
+                        id: "free-discovery",
+                        name: "15-Min Free Strategy Call",
+                        specialty: prefilledService ? `Inquiry for ${prefilledService}` : "Company Setup, GST & Accounting Discovery",
+                        base_fee: 0
+                      });
+                    }}
+                    className={`flex-1 py-3 px-4 rounded-xl text-xs md:text-sm font-bold flex items-center justify-center gap-2 transition-all ${
+                      consultationType === 'free'
+                        ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
                   >
-                    <ChevronLeft size={20} />
+                    <Sparkles size={16} />
+                    <span>Free Strategy Call (₹0)</span>
+                    <span className="bg-emerald-400 text-slate-900 text-[10px] font-black uppercase px-2 py-0.5 rounded-full hidden sm:inline">Popular</span>
                   </button>
-
-                  <div 
-                    ref={scrollContainerRef}
-                    className="flex gap-4 overflow-x-auto pb-4 px-2 scrollbar-hide snap-x w-full"
-                    style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConsultationType('paid');
+                      if (consultants.length > 0) setSelectedConsultant(consultants[0]);
+                    }}
+                    className={`flex-1 py-3 px-4 rounded-xl text-xs md:text-sm font-bold flex items-center justify-center gap-2 transition-all ${
+                      consultationType === 'paid'
+                        ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
                   >
+                    <ShieldCheck size={16} />
+                    <span>In-Depth CA Audit (Paid)</span>
+                  </button>
+                </div>
+
+                {/* Free Track Banner */}
+                {consultationType === 'free' ? (
+                  <div className="bg-gradient-to-br from-blue-50 to-indigo-50/50 border-2 border-blue-500/40 rounded-3xl p-6 md:p-8 shadow-sm">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+                      <div>
+                        <span className="text-[10px] font-black uppercase tracking-widest bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full border border-emerald-200">
+                          100% Free • No Payment Required
+                        </span>
+                        <h3 className="text-xl md:text-2xl font-bold text-slate-900 mt-2 font-serif">
+                          15-Minute Strategy & Requirement Call
+                        </h3>
+                      </div>
+                      <div className="text-left md:text-right">
+                        <span className="text-3xl font-black text-blue-600">₹0</span>
+                        <span className="block text-[10px] uppercase font-bold text-slate-400">Zero Obligation</span>
+                      </div>
+                    </div>
+
+                    <p className="text-slate-600 text-sm leading-relaxed mb-6">
+                      Schedule a quick call with our business compliance experts. We review your entity structure, statutory filings, or tax optimization roadmap and suggest the fastest path forward.
+                    </p>
+
+                    {prefilledService && (
+                      <div className="bg-white rounded-xl p-3.5 border border-blue-200 mb-6 flex items-center gap-2 text-xs font-semibold text-blue-900">
+                        <CheckCircle2 size={16} className="text-blue-600 shrink-0" />
+                        <span>Pre-selected requirement: <strong className="underline">{prefilledService}</strong></span>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-slate-700 font-medium">
+                      <div className="flex items-center gap-2">
+                        <CheckCircle size={14} className="text-emerald-500 shrink-0" />
+                        <span>Phone / Google Meet</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <CheckCircle size={14} className="text-emerald-500 shrink-0" />
+                        <span>Entity & Tax Guidance</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <CheckCircle size={14} className="text-emerald-500 shrink-0" />
+                        <span>Transparent Quote</span>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <h2 className="text-xl font-bold text-slate-800 mb-2 flex items-center gap-2"><Users size={20} className="text-blue-600" /> 1. Select Advisory Specialist</h2>
+                    <p className="text-slate-500 text-xs mb-6">In-depth consultation includes document scrutiny, dispute advisory, and written legal opinion note.</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {consultants.length === 0 ? (
+                        <div className="col-span-full py-10 flex justify-center"><Loader2 className="animate-spin text-blue-500" size={32} /></div>
+                      ) : (
+                        consultants.map((c) => (
+                          <button 
+                            key={c.id} 
+                            onClick={() => setSelectedConsultant(c)}
+                            className={`text-left p-6 rounded-2xl border-2 transition-all ${selectedConsultant?.id === c.id ? 'border-blue-500 bg-blue-50 shadow-md ring-2 ring-blue-500/20' : 'border-slate-100 bg-white hover:border-slate-300 hover:bg-slate-50'}`}
+                          >
+                            <div className="flex justify-between items-start mb-2">
+                              <h3 className="font-bold text-slate-900 text-lg">{c.name}</h3>
+                              <span className="bg-white text-blue-600 font-bold px-3 py-1 rounded-full border border-blue-100 text-sm shadow-sm">₹{c.base_fee}</span>
+                            </div>
+                            <p className="text-slate-500 text-sm flex items-center gap-2"><Briefcase size={14} className="text-blue-400"/> {c.specialty}</p>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <button 
+                onClick={() => setStep('picker')} 
+                disabled={!selectedConsultant} 
+                className="mt-4 w-full bg-slate-900 hover:bg-black text-white text-base md:text-lg font-bold py-4 md:py-5 rounded-2xl transition-all disabled:bg-slate-200 disabled:text-slate-400 flex items-center justify-center gap-3 shadow-lg active:scale-[0.98]"
+              >
+                <span>Choose Your Preferred Date & Time</span>
+                <ChevronRight size={20} />
+              </button>
+            </div>
+          )}
+
+          {step === 'picker' && (
+            <div className="p-8 animate-fadeIn">
+              <button onClick={() => { setStep('consultant'); setSelectedDate(null); setSelectedTime(null); }} className="text-slate-500 hover:text-slate-800 text-sm font-bold flex items-center gap-2 mb-8 group"><ChevronLeft size={16} /> Back to consultants</button>
+              
+              <div className="mb-10">
+                <h2 className="text-xl font-bold text-slate-800 mb-2 flex items-center gap-2"><Calendar size={20} className="text-blue-600" /> 2. Choose a Date</h2>
+                <p className="text-sm text-slate-500 mb-6 pl-7">Viewing availability for <strong>{selectedConsultant?.name}</strong></p>
+                <div className="relative flex items-center px-6">
+                  <button onClick={() => scrollDates('left')} className="absolute left-0 z-10 p-2 bg-white border border-slate-200 rounded-full shadow-md text-slate-600 active:scale-95"><ChevronLeft size={20} /></button>
+                  <div ref={scrollContainerRef} className="flex gap-4 overflow-x-auto pb-4 px-2 scrollbar-hide snap-x w-full" style={{ scrollbarWidth: 'none' }}>
                     {dates.map((date, index) => {
-                      const isSelected = selectedDate && isSameDate(selectedDate, date);
+                      const isSelected = selectedDate && selectedDate.toDateString() === date.toDateString();
                       return (
-                        <button
-                          key={index}
-                          onClick={() => setSelectedDate(date)}
-                          className={`flex-shrink-0 snap-start w-24 h-24 rounded-2xl flex flex-col items-center justify-center border-2 transition-all duration-200 ${
-                            isSelected 
-                              ? 'border-[#C5A572] bg-[#FFFCF5] text-[#856404] shadow-md transform scale-105' 
-                              : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
-                          }`}
-                        >
-                          <span className={`text-sm font-medium ${isSelected ? 'text-[#C5A572]' : 'text-slate-400'}`}>
-                            {formatDateDay(date)}
-                          </span>
-                          <span className={`text-lg font-bold ${isSelected ? 'text-slate-900' : 'text-slate-700'}`}>
-                            {formatDateNum(date)}
-                          </span>
+                        <button key={index} onClick={() => { setSelectedDate(date); setSelectedTime(null); }} className={`flex-shrink-0 snap-start w-24 h-24 rounded-2xl flex flex-col items-center justify-center border-2 transition-all ${isSelected ? 'border-blue-500 bg-blue-50 text-blue-700 shadow-md transform scale-105' : 'border-slate-200 bg-white text-slate-600'}`}>
+                          <span className="text-[10px] font-bold uppercase tracking-wider">{date.toLocaleDateString('en-US', { weekday: 'short' })}</span>
+                          <span className="text-xl font-bold mt-1">{date.getDate()}</span>
+                          <span className="text-[10px] font-medium">{date.toLocaleDateString('en-US', { month: 'short' })}</span>
                         </button>
                       );
                     })}
                   </div>
-
-                  <button 
-                    onClick={() => scrollDates('right')}
-                    className="absolute right-0 z-10 p-2 bg-white border border-slate-200 rounded-full shadow-md text-slate-600 hover:bg-slate-50 -mr-4 md:-mr-6"
-                  >
-                    <ChevronRight size={20} />
-                  </button>
+                  <button onClick={() => scrollDates('right')} className="absolute right-0 z-10 p-2 bg-white border border-slate-200 rounded-full shadow-md text-slate-600 active:scale-95"><ChevronRight size={20} /></button>
                 </div>
               </div>
 
-              {/* Section 2: Time Picker */}
-              <div className="mb-10">
-                <h2 className="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2">
-                  <Clock size={20} className="text-blue-600" />
-                  Select time of day
-                </h2>
-                
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                  {timeSlots.map((time) => (
-                    <button
-                      key={time}
-                      onClick={() => setSelectedTime(time)}
-                      className={`py-3 px-2 rounded-lg text-sm font-bold border transition-all duration-200 ${
-                        selectedTime === time
-                          ? 'border-[#C5A572] bg-[#FFFCF5] text-[#856404] ring-1 ring-[#C5A572]'
-                          : 'border-slate-200 text-slate-600 hover:border-blue-300 hover:bg-slate-50'
-                      }`}
-                    >
-                      {time}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Section 3: Timezone */}
-              <div className="mb-10">
-                <h2 className="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2">
-                  <Globe size={20} className="text-blue-600" />
-                  Timezone
-                </h2>
-                <div className="relative">
-                  <select
-                    value={timezone}
-                    onChange={(e) => setTimezone(e.target.value)}
-                    className="w-full p-4 bg-white border border-slate-300 rounded-lg appearance-none text-slate-700 font-medium focus:ring-2 focus:ring-blue-500 outline-none"
-                  >
-                    <option>(GMT+5:30) Chennai, Kolkata, Mumbai, New Delhi</option>
-                    <option>(GMT+0:00) London</option>
-                    <option>(GMT-4:00) New York</option>
-                    <option>(GMT-7:00) Los Angeles</option>
-                    <option>(GMT+4:00) Dubai</option>
-                    <option>(GMT+8:00) Singapore</option>
-                  </select>
-                  <div className="absolute right-4 top-1/2 transform -translate-y-1/2 pointer-events-none text-slate-500">
-                    <ChevronRight size={16} className="rotate-90" />
+              <div className="mb-10 min-h-[300px]">
+                <h2 className="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2"><Clock size={20} className="text-blue-600" /> 3. Select Time</h2>
+                {!selectedDate ? (
+                  <div className="flex flex-col items-center justify-center py-12 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-slate-400">
+                    <Calendar size={32} className="mb-2 opacity-20" />
+                    <p className="text-sm font-medium">Please select a date first</p>
                   </div>
-                </div>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 animate-fadeIn">
+                    {timeSlots.map((time) => {
+                      const isBooked = isTimeBooked(time);
+                      const isSelected = selectedTime === time;
+                      
+                      // Check if time is in the past for today
+                      let isPast = false;
+                      if (selectedDate && selectedDate.toDateString() === new Date().toDateString()) {
+                        const [t, modifier] = time.split(' ');
+                        let [hours, minutes] = t.split(':').map(Number);
+                        if (modifier === 'PM' && hours < 12) hours += 12;
+                        if (modifier === 'AM' && hours === 12) hours = 0;
+                        
+                        const slotTime = new Date();
+                        slotTime.setHours(hours, minutes, 0, 0);
+                        if (slotTime < new Date()) isPast = true;
+                      }
+
+                      const isDisabled = isBooked || isPast;
+
+                      return (
+                        <button 
+                          key={time} 
+                          disabled={isDisabled} 
+                          onClick={() => setSelectedTime(time)} 
+                          className={`relative py-4 px-2 rounded-xl text-sm font-bold border transition-all ${isDisabled ? 'bg-slate-50 border-slate-100 text-slate-300 cursor-not-allowed' : isSelected ? 'border-blue-500 bg-blue-50 text-blue-700 ring-2 ring-blue-500/20' : 'border-slate-200 text-slate-600 bg-white hover:border-blue-400 hover:bg-blue-50/30'}`}
+                        >
+                          <span className={isDisabled ? 'line-through opacity-50' : ''}>{time}</span>
+                          {isBooked ? (
+                            <span className="text-[9px] uppercase text-red-400 font-black block">Reserved</span>
+                          ) : isPast ? (
+                            <span className="text-[9px] uppercase text-slate-400 font-black block">Passed</span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+
+                  </div>
+                )}
               </div>
 
-              {/* Action Button */}
-              <button
-                onClick={() => setStep('details')}
-                disabled={!selectedDate || !selectedTime}
-                className="w-full bg-slate-900 hover:bg-black text-white text-lg font-bold py-4 rounded-xl transition-all disabled:bg-slate-300 disabled:cursor-not-allowed shadow-lg"
-              >
-                Continue to Details
+              <button onClick={() => setStep('details')} disabled={!selectedDate || !selectedTime} className="w-full bg-slate-900 hover:bg-black text-white text-lg font-bold py-5 rounded-2xl transition-all disabled:bg-slate-200 disabled:text-slate-400 flex items-center justify-center gap-3">
+                Continue to Details <ChevronRight size={20} />
               </button>
             </div>
           )}
 
           {step === 'details' && (
-            <div className="p-8">
-              <button 
-                onClick={() => setStep('picker')}
-                className="text-slate-500 hover:text-slate-800 text-sm font-medium flex items-center gap-1 mb-6"
-              >
-                <ChevronLeft size={16} /> Back to slots
-              </button>
-              
-              <div className="mb-8 bg-[#FFFCF5] border border-[#C5A572] rounded-xl p-6">
-                 <h3 className="text-[#856404] font-bold text-lg mb-2">Booking Summary</h3>
-                 <div className="text-slate-700 space-y-1">
-                   <p className="flex items-center gap-2"><Calendar size={16} /> {selectedDate?.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</p>
-                   <p className="flex items-center gap-2"><Clock size={16} /> {selectedTime}</p>
-                   <p className="flex items-center gap-2"><Globe size={16} /> {timezone}</p>
-                 </div>
-              </div>
-
-              <h2 className="text-2xl font-bold text-slate-800 mb-6">Enter your details</h2>
-              
+            <div className="p-8 animate-fadeIn">
+              <button onClick={() => setStep('picker')} className="text-slate-500 hover:text-slate-800 text-sm font-bold flex items-center gap-2 mb-8 group"><ChevronLeft size={16} /> Back to slot picker</button>
+              <h2 className="text-2xl font-bold text-slate-800 mb-6">Contact Details</h2>
               <form onSubmit={handleBookingSubmit} className="space-y-6">
-                <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-2">Full Name *</label>
-                  <input type="text" name="name" required className="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Enter your name" />
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase ml-1 tracking-wider">Full Name *</label>
+                  <input type="text" name="name" required className={`w-full p-4 bg-slate-50 border ${formErrors.name ? 'border-red-500' : 'border-slate-200'} rounded-xl outline-none`} placeholder="John Doe" />
+                  {formErrors.name && <p className="text-red-500 text-[10px] font-bold ml-1">{formErrors.name}</p>}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <label className="block text-sm font-bold text-slate-700 mb-2">Email Address *</label>
-                    <input type="email" name="email" required className="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="john@example.com" />
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase ml-1 tracking-wider">Email *</label>
+                    <input type="email" name="email" required className={`w-full p-4 bg-slate-50 border ${formErrors.email ? 'border-red-500' : 'border-slate-200'} rounded-xl outline-none`} placeholder="john@company.com" />
+                    {formErrors.email && <p className="text-red-500 text-[10px] font-bold ml-1">{formErrors.email}</p>}
                   </div>
-                  <div>
-                    <label className="block text-sm font-bold text-slate-700 mb-2">Phone Number *</label>
-                    <input type="tel" name="phone" required className="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="+91 99999 99999" />
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase ml-1 tracking-wider">Phone *</label>
+                    <input type="tel" name="phone" required className={`w-full p-4 bg-slate-50 border ${formErrors.phone ? 'border-red-500' : 'border-slate-200'} rounded-xl outline-none`} placeholder="+91" />
+                    {formErrors.phone && <p className="text-red-500 text-[10px] font-bold ml-1">{formErrors.phone}</p>}
                   </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-2">Additional Notes</label>
-                  <textarea name="notes" rows={3} className="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Topic of discussion (e.g. GST Registration, Income Tax Notice)"></textarea>
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full bg-slate-900 hover:bg-black text-white text-lg font-bold py-4 rounded-xl transition-all shadow-lg flex items-center justify-center gap-2"
-                >
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase ml-1 tracking-wider">Meeting Notes / Inquiry Details</label>
+                  <textarea 
+                    name="notes" 
+                    rows={3} 
+                    defaultValue={prefilledService ? `Requirement: ${prefilledService}. Please let me know the procedure and required documents.` : ''} 
+                    className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm text-slate-900" 
+                    placeholder="Tell us about your business, tax requirements, or questions..."
+                  ></textarea>
+                </div>
+                <div className="bg-blue-50 border border-blue-100 p-4 rounded-xl flex items-center justify-between">
+                  <div className="text-sm text-blue-900 font-bold">
+                    <span>{selectedConsultant?.name}</span>
+                    <span className="block text-xs text-blue-700/70 font-normal">{selectedConsultant?.specialty}</span>
+                  </div>
+                  <div className="text-xl font-black text-blue-600">
+                    {selectedConsultant?.base_fee === 0 ? (
+                      <span className="text-emerald-600 bg-emerald-100 px-3 py-1 rounded-lg text-sm uppercase">Free (₹0)</span>
+                    ) : (
+                      `₹${selectedConsultant?.base_fee}`
+                    )}
+                  </div>
+                </div>
+                <button type="submit" disabled={isSubmitting} className="w-full bg-blue-600 hover:bg-blue-700 text-white text-base md:text-lg font-bold py-4 md:py-5 rounded-2xl transition-all shadow-xl active:scale-[0.98]">
                   {isSubmitting ? (
-                    <>Confirming... <Loader2 size={20} className="animate-spin" /></>
+                    <Loader2 size={24} className="animate-spin mx-auto" />
+                  ) : selectedConsultant?.base_fee === 0 ? (
+                    'Confirm Free Appointment (No Payment Required)'
                   ) : (
-                    "Confirm Booking"
+                    `Pay ₹${selectedConsultant?.base_fee} & Confirm Appointment`
                   )}
                 </button>
               </form>
@@ -278,28 +580,30 @@ const BookConsultation: React.FC = () => {
           )}
 
           {step === 'success' && (
-             <div className="p-12 text-center flex flex-col items-center justify-center min-h-[400px]">
-                <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center text-green-600 mb-6 animate-bounce">
-                  <CheckCircle size={40} />
+            <div className="p-12 text-center flex flex-col items-center justify-center min-h-[500px] animate-fadeIn">
+              <div className="w-24 h-24 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-600 mb-8 animate-bounce shadow-lg">
+                <CheckCircle size={48} />
+              </div>
+              <h2 className="text-3xl font-bold text-slate-900 mb-2">
+                {selectedConsultant?.base_fee === 0 ? 'Appointment Confirmed!' : 'Booking & Payment Successful!'}
+              </h2>
+              <p className="text-slate-500 max-w-md mx-auto mb-6 text-base">
+                Your consultation for <strong className="text-slate-900">{selectedDate?.toLocaleDateString()} at {selectedTime}</strong> has been confirmed.
+              </p>
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 max-w-md w-full mb-8 text-xs text-slate-600 text-left space-y-1.5">
+                <div className="flex items-center gap-2 font-bold text-slate-900">
+                  <CheckCircle2 size={14} className="text-emerald-600" />
+                  <span>Next Steps:</span>
                 </div>
-                <h2 className="text-3xl font-bold text-slate-900 mb-4">Booking Confirmed!</h2>
-                <p className="text-slate-600 max-w-md mx-auto mb-8 text-lg">
-                  We have received your booking request for <span className="font-bold text-slate-800">{selectedDate?.toLocaleDateString()} at {selectedTime}</span>.
-                  <br/>Our team will call you shortly to confirm the appointment.
-                </p>
-                <button 
-                  onClick={() => {
-                    setStep('picker');
-                    setSelectedDate(null);
-                    setSelectedTime(null);
-                  }}
-                  className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-8 py-3 rounded-full transition"
-                >
-                  Book Another
-                </button>
-             </div>
+                <p>1. Our expert team will review your requirement.</p>
+                <p>2. A Google Meet / phone callback invitation will be sent to your email.</p>
+                <p>3. Keep your documents (PAN, GST, ITR records) handy if applicable.</p>
+              </div>
+              <button onClick={() => navigate('/')} className="bg-slate-900 hover:bg-black text-white font-bold px-10 py-4 rounded-full transition shadow-md">
+                Back to Home
+              </button>
+            </div>
           )}
-
         </div>
       </div>
     </div>

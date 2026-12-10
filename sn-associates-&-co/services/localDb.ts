@@ -1,18 +1,18 @@
-
 import { supabase } from './supabase';
 import { User, Product, Order, SecurityLog, ProfessionalService, ServiceResource, EbookResource, ConsultationPayment } from '../types';
 import { courses as dummyCourses } from '../data/courseData';
 import { authService } from './authService';
+import { APIClient } from './apiClient';
+import config from './config';
 
 import { emailService } from './emailService';
 import { fallbackServices } from '../data/serviceData';
 
 /**
- * REPLACE THIS URL with your actual Google Apps Script Web App URL 
- * after you deploy it using the instructions provided.
+ * URLs are now managed through centralized config or APIClient.
  */
-const GOOGLE_SHEETS_URL = "https://script.google.com/macros/s/AKfycby_placeholder/exec";
-const FORMSPREE_URL = "https://formspree.io/f/xvzprqlw";
+const FORMSPREE_URL: string = "https://formspree.io/f/xvzprqlw";
+const GOOGLE_SHEETS_URL: string = "";
 
 // Internal helper to send notifications to Google Sheets and Email
 const sendNotification = async (type: string, data: any) => {
@@ -64,6 +64,23 @@ export const authDb = {
     getCurrentUser: (): User | null => {
         return authService.getCurrentUserSync();
     },
+    setCurrentUser: (user: User | null) => {
+        authService.setCachedUser(user);
+        if (user) {
+            try {
+                localStorage.setItem('sn_db_current_user', JSON.stringify(user));
+                localStorage.setItem('sn_user_storage', JSON.stringify(user));
+                const rawUsers = localStorage.getItem('snac_local_users');
+                if (rawUsers && user.email) {
+                    const usersDb = JSON.parse(rawUsers);
+                    if (usersDb[user.email.toLowerCase()]) {
+                        usersDb[user.email.toLowerCase()].user = user;
+                        localStorage.setItem('snac_local_users', JSON.stringify(usersDb));
+                    }
+                }
+            } catch (e) {}
+        }
+    },
     logout: async () => {
         await authService.logout();
     },
@@ -83,120 +100,140 @@ export const authDb = {
     },
     toggleUserBlock: async (userId: string) => {
         const { data: profile } = await supabase.from('profiles').select('is_blocked').eq('id', userId).single();
-        const { error } = await supabase.from('profiles').update({ is_blocked: !profile?.is_blocked }).eq('id', userId);
-        if (error) throw error;
+        await APIClient.put(`/api/users/${userId}`, { 
+            userData: { is_blocked: !profile?.is_blocked } 
+        });
     },
     updateUser: async (userId: string, userData: Partial<User>) => {
-        const { error } = await supabase.from('profiles').update({
-            name: userData.name,
-            email: userData.email,
-            phone: userData.phone,
-            role: userData.role,
-            is_blocked: userData.isBlocked
-        }).eq('id', userId);
-        if (error) throw error;
-    }
+        await APIClient.put(`/api/users/${userId}`, {
+            userData: {
+                name: userData.name,
+                phone: userData.phone,
+                role: userData.role,
+                purchased_courses: userData.purchasedCourses,
+                is_blocked: userData.isBlocked
+            }
+        });
+    },
 };
 
 export const productDb = {
     getAll: async (): Promise<Product[]> => {
-        const { data } = await supabase.from('academy_assets').select('*').eq('status', 'published').order('created_at', { ascending: false });
-        return (data || []).map(p => ({
-            id: p.id,
-            title: p.title,
-            type: p.type as any,
-            price: p.amount || 0,
-            originalPrice: p.amount || 0,
-            image: p.image_url || 'https://images.unsplash.com/photo-1454165833767-1316b044d1d7?auto=format&fit=crop&q=80&w=800',
-            description: p.description,
-            features: p.features || [],
-            rating: p.rating || 5.0,
-            students: p.students || 0,
-            author: p.author || 'Nagendra M',
-            updatedDate: p.updated_at || new Date().toISOString(),
-            language: p.language || 'English',
-            driveLink: p.drive_link,
-            youtubeLink: p.youtube_link,
-            content: p.content || []
-        }));
+        let dbProducts: Product[] = [];
+        try {
+            const { data } = await supabase.from('academy_assets').select('*').eq('status', 'published').order('created_at', { ascending: false });
+            if (data && data.length > 0) {
+                dbProducts = data.map(p => ({
+                    id: p.id,
+                    title: p.title,
+                    type: p.type as any,
+                    price: p.amount || 0,
+                    originalPrice: p.amount || 0,
+                    image: p.image_url || 'https://images.unsplash.com/photo-1454165833767-1316b044d1d7?auto=format&fit=crop&q=80&w=800',
+                    description: p.description,
+                    features: p.features || [],
+                    rating: p.rating || 5.0,
+                    students: p.students || 0,
+                    author: p.author || 'Nagendra M',
+                    updatedDate: p.updated_at || new Date().toISOString(),
+                    language: p.language || 'English',
+                    driveLink: p.drive_link,
+                    youtubeLink: p.youtube_link,
+                    content: p.content || []
+                }));
+            }
+        } catch (e) {
+            console.warn('Supabase academy_assets query fallback:', e);
+        }
+
+        // Merge dbProducts with dummyCourses (e-books & masterclasses from courseData)
+        const combined = [...dbProducts];
+        dummyCourses.forEach(c => {
+            if (!combined.some(item => item.id === c.id || item.title.toLowerCase() === c.title.toLowerCase())) {
+                combined.push(c);
+            }
+        });
+        return combined;
     },
     getById: async (id: string): Promise<Product | null> => {
-        const { data } = await supabase.from('academy_assets').select('*').eq('id', id).single();
-        if (!data) return null;
-        return {
-            id: data.id,
-            title: data.title,
-            type: data.type as any,
-            price: data.amount || 0,
-            originalPrice: data.amount || 0,
-            image: data.image_url || 'https://images.unsplash.com/photo-1454165833767-1316b044d1d7?auto=format&fit=crop&q=80&w=800',
-            description: data.description,
-            features: data.features || [],
-            rating: data.rating || 5.0,
-            students: data.students || 0,
-            author: data.author || 'Nagendra M',
-            updatedDate: data.updated_at || new Date().toISOString(),
-            language: data.language || 'English',
-            driveLink: data.drive_link,
-            youtubeLink: data.youtube_link,
-            content: data.content || []
-        };
+        try {
+            const { data } = await supabase.from('academy_assets').select('*').eq('id', id).single();
+            if (data) {
+                return {
+                    id: data.id,
+                    title: data.title,
+                    type: data.type as any,
+                    price: data.amount || 0,
+                    originalPrice: data.amount || 0,
+                    image: data.image_url || 'https://images.unsplash.com/photo-1454165833767-1316b044d1d7?auto=format&fit=crop&q=80&w=800',
+                    description: data.description,
+                    features: data.features || [],
+                    rating: data.rating || 5.0,
+                    students: data.students || 0,
+                    author: data.author || 'Nagendra M',
+                    updatedDate: data.updated_at || new Date().toISOString(),
+                    language: data.language || 'English',
+                    driveLink: data.drive_link,
+                    youtubeLink: data.youtube_link,
+                    content: data.content || []
+                };
+            }
+        } catch (e) {
+            // fallback to dummyCourses
+        }
+        const fallback = dummyCourses.find(c => c.id === id);
+        return fallback || null;
     },
     create: async (product: any) => {
-        const { error } = await supabase.from('academy_assets').insert([{
-            title: product.title,
-            type: product.type.toLowerCase(),
-            amount: product.price,
-            image_url: product.image,
-            description: product.description,
-            youtube_link: product.youtubeLink,
-            drive_link: product.driveLink,
-            status: 'published'
-        }]);
-        if (error) throw error;
-    },
-    seedProducts: async () => {
-        const formatted = dummyCourses.map(p => ({
-            title: p.title,
-            type: p.type,
-            price: p.price,
-            original_price: p.originalPrice,
-            image: p.image,
-            description: p.description,
-            features: p.features,
-            rating: p.rating,
-            students: p.students,
-            author: p.author,
-            updated_date: p.updatedDate,
-            language: p.language,
-            drive_link: (p as any).driveLink,
-            content: p.content
-        }));
-
-        const { error } = await supabase.from('products').insert(formatted);
-        if (error) throw error;
-        return true;
-    },
-    delete: async (id: string) => {
-        const { error } = await supabase.from('academy_assets').delete().eq('id', id);
-        if (error) throw error;
+        const response = await fetch('/api/academy/assets', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+                asset: {
+                    title: product.title,
+                    type: product.type.toLowerCase(),
+                    amount: product.price,
+                    image_url: product.image,
+                    description: product.description,
+                    drive_link: product.driveLink,
+                    youtube_link: product.youtubeLink,
+                    metadata: product.metadata || {},
+                    category: product.category || (product.type === 'internship' ? 'Professional Training' : 'General'),
+                    status: 'published'
+                }
+            })
+        });
+        if (!response.ok) throw new Error('Failed to create asset');
     },
     update: async (id: string, product: any) => {
-        const { error } = await supabase.from('academy_assets').update({
-            title: product.title,
-            type: product.type.toLowerCase(),
-            amount: product.price,
-            image_url: product.image,
-            description: product.description,
-            features: product.features,
-            author: product.author,
-            updated_at: product.updatedDate || new Date().toISOString(),
-            language: product.language,
-            drive_link: product.driveLink,
-            youtube_link: product.youtubeLink,
-            content: product.content
-        }).eq('id', id);
-        if (error) throw error;
+        const response = await fetch(`/api/academy/assets/${id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+                asset: {
+                    title: product.title,
+                    type: product.type.toLowerCase(),
+                    amount: product.price,
+                    image_url: product.image,
+                    description: product.description,
+                    drive_link: product.driveLink,
+                    youtube_link: product.youtubeLink,
+                    metadata: product.metadata || {},
+                    category: product.category,
+                    updated_at: new Date().toISOString()
+                }
+            })
+        });
+        if (!response.ok) throw new Error('Failed to update asset');
+    },
+    delete: async (id: string) => {
+        const response = await fetch(`/api/academy/assets/${id}`, {
+            method: 'DELETE',
+            credentials: 'include'
+        });
+        if (!response.ok) throw new Error('Failed to delete asset');
     }
 };
 
@@ -224,19 +261,32 @@ export const cartDb = {
 
 export const orderDb = {
     createOrder: async (userId: string, items: Product[], totalAmount: number, paymentId: string) => {
+        if (!userId || !items || !Array.isArray(items) || items.length === 0) {
+            throw new Error("Invalid order: user or items missing");
+        }
+        if (typeof totalAmount !== 'number' || totalAmount <= 0 || isNaN(totalAmount)) {
+            throw new Error("Invalid order total amount");
+        }
+        if (!paymentId || typeof paymentId !== 'string' || paymentId.trim().length < 5) {
+            throw new Error("Valid payment ID required to finalize order");
+        }
+        if (import.meta.env.PROD && (paymentId.startsWith('pay_snac_dev_') || paymentId.startsWith('pay_mock_'))) {
+            throw new Error("Simulated payment IDs are not accepted in production.");
+        }
+
         const orderId = `ORD-${Date.now()}`;
         const { data: profile } = await supabase.from('profiles').select('purchased_courses, name, email').eq('id', userId).single();
-        const existing = profile?.purchased_courses || [];
+        const localUser = authDb.getCurrentUser();
+        const existing = profile?.purchased_courses || localUser?.purchasedCourses || [];
         const updated = [...new Set([...existing, ...items.map(i => i.id)])];
 
         try {
             await supabase.from('profiles').update({ purchased_courses: updated }).eq('id', userId);
         } catch (err) { console.error(err); }
 
-        const localUser = authDb.getCurrentUser();
-        if (localUser && localUser.id === userId) {
+        if (localUser) {
             localUser.purchasedCourses = updated;
-            localStorage.setItem('sn_db_current_user', JSON.stringify(localUser));
+            authDb.setCurrentUser(localUser);
             window.dispatchEvent(new Event('storage'));
         }
 
@@ -305,15 +355,13 @@ export const blogDb = {
         }));
     },
     create: async (blog: any) => {
-        const { error } = await supabase.from('blogs').insert([blog]);
-        if (error) throw error;
+        await APIClient.post('/api/blogs', { blog });
     },
     delete: async (id: string) => {
-        await supabase.from('blogs').delete().eq('id', id);
+        await APIClient.delete(`/api/blogs/${id}`);
     },
     update: async (id: string, blog: any) => {
-        const { error } = await supabase.from('blogs').update(blog).eq('id', id);
-        if (error) throw error;
+        await APIClient.put(`/api/blogs/${id}`, { blog });
     }
 };
 
@@ -365,24 +413,42 @@ export const formDb = {
         await sendNotification('Consultation Booking', bookingData);
     },
     getPublicBookedSlots: async (startDate: string, endDate: string, consultantId: string) => {
-        const { data, error } = await supabase.rpc('get_public_booked_slots_v2', {
-            start_date: startDate,
-            end_date: endDate,
-            p_consultant_id: consultantId
-        });
-        if (error) {
-            console.error("Failed to fetch public slots:", error);
+        try {
+            const { data, error } = await supabase.rpc('get_public_booked_slots_v2', {
+                start_date: startDate,
+                end_date: endDate,
+                p_consultant_id: consultantId
+            });
+            if (error) {
+                console.warn("Could not fetch public booked slots from Supabase, default to open availability:", error.message);
+                return [];
+            }
+            return data || [];
+        } catch (err) {
+            console.warn("Exception while fetching public booked slots:", err);
             return [];
         }
-        return data || [];
     },
     getBookings: async () => {
-        const { data } = await supabase.from('consultation_bookings').select('*').order('created_at', { ascending: false });
-        return data || [];
+        try {
+            const { data } = await supabase.from('consultation_bookings').select('*').order('created_at', { ascending: false });
+            return data || [];
+        } catch {
+            return [];
+        }
     },
     getConsultants: async () => {
-        const { data } = await supabase.from('consultants').select('*').eq('is_active', true).order('name');
-        return data || [];
+        try {
+            const { data, error } = await supabase.from('consultants').select('*').eq('is_active', true).order('name');
+            if (error) {
+                console.warn("Could not fetch consultants from Supabase:", error.message);
+                return [];
+            }
+            return data || [];
+        } catch (err) {
+            console.warn("Exception while fetching consultants:", err);
+            return [];
+        }
     },
     submitEnrollment: async (enrollmentData: any) => {
         console.log("Submitting enrollment to Supabase...", enrollmentData);
@@ -412,6 +478,18 @@ export const formDb = {
     getEnrollments: async () => {
         const { data } = await supabase.from('enrollments').select('*').order('created_at', { ascending: false });
         return data || [];
+    },
+    deleteContact: async (id: string) => {
+        const response = await fetch(`/api/forms/contact/${id}`, { method: 'DELETE', credentials: 'include' });
+        if (!response.ok) throw new Error('Failed to delete inquiry');
+    },
+    deleteBooking: async (id: string) => {
+        const response = await fetch(`/api/forms/bookings/${id}`, { method: 'DELETE', credentials: 'include' });
+        if (!response.ok) throw new Error('Failed to delete booking');
+    },
+    deleteEnrollment: async (id: string) => {
+        const response = await fetch(`/api/forms/enrollments/${id}`, { method: 'DELETE', credentials: 'include' });
+        if (!response.ok) throw new Error('Failed to delete enrollment');
     }
 };
 
@@ -457,72 +535,15 @@ export const servicesDb = {
     },
 
     create: async (service: Partial<ProfessionalService>) => {
-        const { data, error } = await supabase
-            .from('professional_services')
-            .insert([{
-                name: service.name,
-                category: service.category,
-                description: service.description,
-                applicable_clients: service.applicableClients,
-                fees: service.fees,
-                status: service.status || 'Active'
-            }])
-            .select()
-            .single();
-
-        if (error) throw error;
-
-        if (service.resources && service.resources.length > 0) {
-            const resources = service.resources.map(r => ({
-                service_id: data.id,
-                name: r.name,
-                link: r.link,
-                type: r.type,
-                access: r.access,
-                is_public: r.isPublic
-            }));
-            await supabase.from('service_resources').insert(resources);
-        }
-
-        return data;
+        await APIClient.post('/api/services', { service });
     },
 
     update: async (id: string, service: Partial<ProfessionalService>) => {
-        const { error: serviceError } = await supabase
-            .from('professional_services')
-            .update({
-                name: service.name,
-                category: service.category,
-                description: service.description,
-                applicable_clients: service.applicableClients,
-                fees: service.fees,
-                status: service.status,
-                updated_at: new Date().toISOString()
-            })
-            .eq('id', id);
-
-        if (serviceError) throw serviceError;
-
-        if (service.resources) {
-            await supabase.from('service_resources').delete().eq('service_id', id);
-
-            if (service.resources.length > 0) {
-                const resources = service.resources.map(r => ({
-                    service_id: id,
-                    name: r.name,
-                    link: r.link,
-                    type: r.type,
-                    access: r.access,
-                    is_public: r.isPublic
-                }));
-                await supabase.from('service_resources').insert(resources);
-            }
-        }
+        await APIClient.put(`/api/services/${id}`, { service });
     },
 
     delete: async (id: string) => {
-        const { error } = await supabase.from('professional_services').delete().eq('id', id);
-        if (error) throw error;
+        await APIClient.delete(`/api/services/${id}`);
     },
 
     seedServices: async () => {
@@ -590,28 +611,42 @@ export const servicesDb = {
 
 export const securityDb = {
     addLog: async (userId: string, action: string, status: string) => {
-        await supabase.from('security_logs').insert({
-            user_id: userId,
-            action,
-            status,
-            ip_address: '0.0.0.0',
-            timestamp: new Date().toISOString()
-        });
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId);
+        if (!isUuid) return;
+        try {
+            await supabase.from('security_logs').insert({
+                user_id: userId,
+                action,
+                status,
+                ip_address: '0.0.0.0',
+                timestamp: new Date().toISOString()
+            });
+        } catch {}
     },
     getLogs: async (userId: string): Promise<SecurityLog[]> => {
-        const { data } = await supabase
-            .from('security_logs')
-            .select('*')
-            .eq('user_id', userId)
-            .order('timestamp', { ascending: false })
-            .limit(20);
-        return (data || []).map(l => ({
-            id: l.id, userId: l.user_id, action: l.action, timestamp: l.timestamp, ipAddress: l.ip_address, status: l.status as any
-        }));
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId);
+        if (!isUuid) return [];
+        try {
+            const { data } = await supabase
+                .from('security_logs')
+                .select('*')
+                .eq('user_id', userId)
+                .order('timestamp', { ascending: false })
+                .limit(20);
+            return (data || []).map(l => ({
+                id: l.id, userId: l.user_id, action: l.action, timestamp: l.timestamp, ipAddress: l.ip_address, status: l.status as any
+            }));
+        } catch {
+            return [];
+        }
     },
     getAllLogs: async (): Promise<any[]> => {
-        const { data } = await supabase.from('security_logs').select('*, profiles(name, email)').order('timestamp', { ascending: false }).limit(100);
-        return data || [];
+        try {
+            const { data } = await supabase.from('security_logs').select('*, profiles(name, email)').order('timestamp', { ascending: false }).limit(100);
+            return data || [];
+        } catch {
+            return [];
+        }
     }
 };
 
@@ -645,55 +680,82 @@ export const resourceDb = {
     },
 
     create: async (resource: Partial<EbookResource>) => {
-        const { data, error } = await supabase
-            .from('resources')
-            .insert([{
-                title: resource.title,
-                description: resource.description,
-                image_url: resource.imageUrl,
-                gdrive_url: resource.gdriveUrl,
-                category: resource.category,
-                status: resource.status || 'Active',
-                button_text: resource.buttonText || 'Download Now'
-            }])
-            .select()
-            .single();
+        const response = await fetch('/api/resources', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+                resource: {
+                    title: resource.title,
+                    description: resource.description,
+                    image_url: resource.imageUrl,
+                    gdrive_url: resource.gdriveUrl,
+                    category: resource.category,
+                    status: resource.status || 'Active',
+                    button_text: resource.buttonText || 'Download Now'
+                }
+            })
+        });
 
-        if (error) throw error;
-        return data;
+        if (!response.ok) {
+            const data = await response.json();
+            throw new Error(data.error || 'Failed to create resource');
+        }
+        return await response.json();
     },
 
     update: async (id: string, resource: Partial<EbookResource>) => {
-        const { error } = await supabase
-            .from('resources')
-            .update({
-                title: resource.title,
-                description: resource.description,
-                image_url: resource.imageUrl,
-                gdrive_url: resource.gdriveUrl,
-                category: resource.category,
-                status: resource.status,
-                button_text: resource.buttonText,
-                updated_at: new Date().toISOString()
+        const response = await fetch(`/api/resources/${id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+                resource: {
+                    title: resource.title,
+                    description: resource.description,
+                    image_url: resource.imageUrl,
+                    gdrive_url: resource.gdriveUrl,
+                    category: resource.category,
+                    status: resource.status,
+                    button_text: resource.buttonText,
+                    updated_at: new Date().toISOString()
+                }
             })
-            .eq('id', id);
+        });
 
-        if (error) throw error;
+        if (!response.ok) {
+            const data = await response.json();
+            throw new Error(data.error || 'Failed to update resource');
+        }
     },
 
     delete: async (id: string) => {
-        const { error } = await supabase.from('resources').delete().eq('id', id);
-        if (error) throw error;
+        const response = await fetch(`/api/resources/${id}`, {
+            method: 'DELETE',
+            credentials: 'include'
+        });
+
+        if (!response.ok) {
+            const data = await response.json();
+            throw new Error(data.error || 'Failed to delete resource');
+        }
     },
 
     toggleStatus: async (id: string, currentStatus: 'Active' | 'Inactive') => {
         const newStatus = currentStatus === 'Active' ? 'Inactive' : 'Active';
-        const { error } = await supabase
-            .from('resources')
-            .update({ status: newStatus, updated_at: new Date().toISOString() })
-            .eq('id', id);
+        const response = await fetch(`/api/resources/${id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+                resource: { status: newStatus, updated_at: new Date().toISOString() }
+            })
+        });
 
-        if (error) throw error;
+        if (!response.ok) {
+            const data = await response.json();
+            throw new Error(data.error || 'Failed to toggle status');
+        }
     }
 };
 

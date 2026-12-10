@@ -1,33 +1,82 @@
 /// <reference types="vite/client" />
 
-const RESEND_API_KEY = import.meta.env.VITE_RESEND_API_KEY;
+const escapeHtml = (str: any): string => {
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/[&<>'"]/g, tag => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        "'": '&#39;',
+        '"': '&quot;'
+    }[tag] || tag));
+};
+
+export const FORMSPREE_URL = 'https://formspree.io/f/xvzprqlw';
 
 export const emailService = {
-    sendEmail: async (to: string | string[], subject: string, html: string) => {
-        if (!RESEND_API_KEY) {
-            console.warn("Resend API key not found. Email not sent.");
-            return;
-        }
+    sendFormspree: async (type: string, data: any) => {
         try {
-            const response = await fetch('https://api.resend.com/emails', {
+            const payload = {
+                _subject: `[SN Associates & Co] New ${type} - ${data.name || 'Visitor'}`,
+                form_type: type,
+                service: data.service || data.service_name || 'General Inquiry',
+                name: data.name || 'N/A',
+                phone: data.phone || 'N/A',
+                email: (data.email && data.email !== 'N/A') ? data.email : 'Not Provided',
+                date: data.date || 'Not Specified',
+                time: data.time || 'Not Specified',
+                notes: data.message || data.notes || '',
+                page: data.page || (typeof window !== 'undefined' ? window.location.pathname : ''),
+                submitted_at: new Date().toISOString()
+            };
+
+            const res = await fetch(FORMSPREE_URL, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${RESEND_API_KEY}`,
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) {
+                console.warn('Formspree submission status:', res.status);
+            }
+            return res.ok;
+        } catch (err) {
+            console.warn('Formspree submission failed:', err);
+            return false;
+        }
+    },
+
+    sendEmail: async (to: string | string[], subject: string, html: string): Promise<boolean> => {
+        try {
+            // Secure serverless Netlify function call (never exposes API keys to client)
+            const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.hostname.startsWith('192.168.'));
+            const endpoint = isLocal
+                ? 'https://snassociatesandco.com/.netlify/functions/send-email'
+                : '/.netlify/functions/send-email';
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: {
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({
-                    from: 'SN Associates <onboarding@resend.dev>',
                     to,
                     subject,
                     html
                 })
             });
+
             if (!response.ok) {
-                const error = await response.json();
-                console.error("Resend API error:", error);
+                const errData = await response.json().catch(() => ({}));
+                console.warn("Serverless email notification response:", errData);
+                return false;
             }
+            return true;
         } catch (e) {
-            console.error("Resend API failed", e);
+            console.warn("Serverless email notification skipped or network unreachable:", e);
+            return false;
         }
     },
 
@@ -35,7 +84,7 @@ export const emailService = {
         <div style="font-family: 'Inter', system-ui, -apple-system, sans-serif; max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); border: 1px solid #e5e7eb;">
             <div style="background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%); padding: 32px 24px; text-align: center;">
                 <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.025em;">New Submission Alert</h1>
-                <p style="color: #bfdbfe; margin: 8px 0 0; font-size: 16px;">[INTERNAL] ${type}</p>
+                <p style="color: #bfdbfe; margin: 8px 0 0; font-size: 16px;">[INTERNAL] ${escapeHtml(type)}</p>
             </div>
             <div style="padding: 32px 24px;">
                 <p style="color: #4b5563; font-size: 16px; line-height: 1.5; margin-bottom: 24px;">A new submission has been received from the <strong>SN Associates & Co</strong> website.</p>
@@ -45,46 +94,46 @@ export const emailService = {
                     <table style="width: 100%; border-collapse: collapse;">
                         <tr>
                             <td style="padding: 8px 0; color: #6b7280; font-size: 14px; width: 120px;">Name</td>
-                            <td style="padding: 8px 0; color: #111827; font-size: 14px; font-weight: 600;">${data.name || 'N/A'}</td>
+                            <td style="padding: 8px 0; color: #111827; font-size: 14px; font-weight: 600;">${escapeHtml(data.name || 'N/A')}</td>
                         </tr>
                         <tr>
                             <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Email</td>
-                            <td style="padding: 8px 0; color: #111827; font-size: 14px; font-weight: 600;">${data.email || 'N/A'}</td>
+                            <td style="padding: 8px 0; color: #111827; font-size: 14px; font-weight: 600;">${escapeHtml(data.email || 'N/A')}</td>
                         </tr>
                         <tr>
                             <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Phone</td>
-                            <td style="padding: 8px 0; color: #111827; font-size: 14px; font-weight: 600;">${data.phone || 'N/A'}</td>
+                            <td style="padding: 8px 0; color: #111827; font-size: 14px; font-weight: 600;">${escapeHtml(data.phone || 'N/A')}</td>
                         </tr>
-                        ${data.service ? `
+                        ${(data.service || data.service_name) ? `
                         <tr>
                             <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Service</td>
-                            <td style="padding: 8px 0; color: #111827; font-size: 14px; font-weight: 600;">${data.service}</td>
+                            <td style="padding: 8px 0; color: #111827; font-size: 14px; font-weight: 600;">${escapeHtml(data.service || data.service_name)}</td>
                         </tr>` : ''}
                         ${data.date ? `
                         <tr>
                             <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Date</td>
-                            <td style="padding: 8px 0; color: #111827; font-size: 14px; font-weight: 600;">${data.date}</td>
+                            <td style="padding: 8px 0; color: #111827; font-size: 14px; font-weight: 600;">${escapeHtml(data.date)}</td>
                         </tr>` : ''}
                         ${data.time ? `
                         <tr>
                             <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Time</td>
-                            <td style="padding: 8px 0; color: #111827; font-size: 14px; font-weight: 600;">${data.time}</td>
+                            <td style="padding: 8px 0; color: #111827; font-size: 14px; font-weight: 600;">${escapeHtml(data.time)}</td>
                         </tr>` : ''}
                         ${data.amount ? `
                         <tr>
                             <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Amount Paid</td>
-                            <td style="padding: 8px 0; color: #111827; font-size: 14px; font-weight: 600;">₹${data.amount}</td>
+                            <td style="padding: 8px 0; color: #111827; font-size: 14px; font-weight: 600;">₹${escapeHtml(data.amount)}</td>
                         </tr>` : ''}
                         ${data.payment_id ? `
                         <tr>
                             <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Payment ID</td>
-                            <td style="padding: 8px 0; color: #111827; font-size: 14px; font-weight: 600;">${data.payment_id}</td>
+                            <td style="padding: 8px 0; color: #111827; font-size: 14px; font-weight: 600;">${escapeHtml(data.payment_id)}</td>
                         </tr>` : ''}
                     </table>
                     
                     <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid #e5e7eb;">
                         <h3 style="color: #374151; font-size: 14px; font-weight: 600; margin: 0 0 8px 0;">Message/Notes:</h3>
-                        <p style="color: #4b5563; font-size: 14px; line-height: 1.6; background: #ffffff; padding: 12px; border-radius: 8px; border: 1px solid #e5e7eb; white-space: pre-wrap;">${data.message || data.notes || 'No message provided.'}</p>
+                        <p style="color: #4b5563; font-size: 14px; line-height: 1.6; background: #ffffff; padding: 12px; border-radius: 8px; border: 1px solid #e5e7eb; white-space: pre-wrap;">${escapeHtml(data.message || data.notes || 'No message provided.')}</p>
                     </div>
                 </div>
                 
@@ -100,10 +149,10 @@ export const emailService = {
 
     getUserTemplate: (type: string, data: any) => {
         const isPurchase = type.toLowerCase().includes('purchase') || type.toLowerCase().includes('enrollment');
-        const title = isPurchase ? 'Enrollment Confirmed!' : 'Request Received!';
+        const title = isPurchase ? 'Enrollment Confirmed!' : 'Thank You for Contacting Us!';
         const heroText = isPurchase
             ? `Welcome to the program! We've successfully received your enrollment fee and your spot is secured.`
-            : `Thank you for reaching out to us. We have received your request for ${type} and our team of experts is already looking into it.`;
+            : `Thank you for reaching out to SN Associates & Co. We have received your request for ${escapeHtml(data.service || data.service_name || type)} and our Chartered Accountant & Legal team will connect with you at your preferred time.`;
 
         return `
         <div style="font-family: 'Inter', system-ui, -apple-system, sans-serif; max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); border: 1px solid #e5e7eb;">
@@ -115,7 +164,7 @@ export const emailService = {
                 <p style="color: #bfdbfe; margin: 12px 0 0; font-size: 18px; font-weight: 500;">SN Associates & Co</p>
             </div>
             <div style="padding: 40px 32px;">
-                <h2 style="color: #111827; font-size: 22px; font-weight: 700; margin: 0 0 16px 0;">Hello ${data.name.split(' ')[0]},</h2>
+                <h2 style="color: #111827; font-size: 22px; font-weight: 700; margin: 0 0 16px 0;">Hello ${escapeHtml((data.name || 'Valued Client').split(' ')[0])},</h2>
                 <p style="color: #4b5563; font-size: 16px; line-height: 1.6; margin: 0 0 24px 0;">${heroText}</p>
                 
                 <div style="background-color: #f8fafc; border-radius: 16px; padding: 24px; border: 1px solid #e2e8f0; margin-bottom: 32px;">
@@ -123,27 +172,37 @@ export const emailService = {
                     <div style="display: flex; flex-direction: column; gap: 12px;">
                         <div style="display: flex; justify-content: space-between;">
                             <span style="color: #64748b; font-size: 14px;">Reference:</span>
-                            <span style="color: #1e293b; font-size: 14px; font-weight: 600;">${type}</span>
+                            <span style="color: #1e293b; font-size: 14px; font-weight: 600;">${escapeHtml(type)}</span>
                         </div>
                         ${data.items ? `
                         <div style="display: flex; justify-content: space-between;">
                             <span style="color: #64748b; font-size: 14px;">Items:</span>
-                            <span style="color: #1e293b; font-size: 14px; font-weight: 600;">${data.items}</span>
+                            <span style="color: #1e293b; font-size: 14px; font-weight: 600;">${escapeHtml(data.items)}</span>
                         </div>` : ''}
                         ${data.program ? `
                         <div style="display: flex; justify-content: space-between;">
                             <span style="color: #64748b; font-size: 14px;">Program:</span>
-                            <span style="color: #1e293b; font-size: 14px; font-weight: 600;">${data.program}</span>
+                            <span style="color: #1e293b; font-size: 14px; font-weight: 600;">${escapeHtml(data.program)}</span>
+                        </div>` : ''}
+                        ${(data.service || data.service_name) ? `
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: #64748b; font-size: 14px;">Service:</span>
+                            <span style="color: #1e293b; font-size: 14px; font-weight: 600;">${escapeHtml(data.service || data.service_name)}</span>
                         </div>` : ''}
                         ${data.date ? `
                         <div style="display: flex; justify-content: space-between;">
                             <span style="color: #64748b; font-size: 14px;">Date:</span>
-                            <span style="color: #1e293b; font-size: 14px; font-weight: 600;">${data.date}</span>
+                            <span style="color: #1e293b; font-size: 14px; font-weight: 600;">${escapeHtml(data.date)}</span>
+                        </div>` : ''}
+                        ${data.time ? `
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: #64748b; font-size: 14px;">Time:</span>
+                            <span style="color: #1e293b; font-size: 14px; font-weight: 600;">${escapeHtml(data.time)}</span>
                         </div>` : ''}
                         ${data.amount ? `
                         <div style="display: flex; justify-content: space-between;">
                             <span style="color: #64748b; font-size: 14px;">Amount Paid:</span>
-                            <span style="color: #1e293b; font-size: 14px; font-weight: 600;">₹${data.amount}</span>
+                            <span style="color: #1e293b; font-size: 14px; font-weight: 600;">₹${escapeHtml(data.amount)}</span>
                         </div>` : ''}
                     </div>
                 </div>
@@ -172,18 +231,23 @@ export const emailService = {
     },
 
     sendNotification: async (type: string, data: any) => {
-        // Admin Alert
-        await emailService.sendEmail(
-            ['snco.workspace@gmail.com', 'audit.snassociates@gmail.com'],
+        // 1. Primary: Resend Admin Alert (saves Formspree quota)
+        const adminSent = await emailService.sendEmail(
+            ['snco.workspace@gmail.com', 'audit.snassociates@gmail.com', 'info@snassociatesandco.com'],
             `[SNA] New ${type} Received - ${data.name}`,
             emailService.getAdminTemplate(type, data)
         );
 
-        // User Confirmation
-        if (data.email) {
+        // 2. Fallback: Use Formspree ONLY if Resend failed or hit daily limit
+        if (!adminSent) {
+            await emailService.sendFormspree(type, data);
+        }
+
+        // 3. Client Thank You Email (only when client provided a valid email)
+        if (data.email && data.email !== 'N/A' && data.email.includes('@')) {
             await emailService.sendEmail(
                 data.email,
-                `We've received your request: SN Associates & Co`,
+                `Thank You for Contacting SN Associates & Co`,
                 emailService.getUserTemplate(type, data)
             );
         }
