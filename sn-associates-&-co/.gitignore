@@ -42,6 +42,8 @@ dist-ssr/
 
 # SQL & Temp
 *.sql
+!worker/migrations/*.sql
+!worker/fixtures/*.sql
 scratch/
 tmp/
 temp/
