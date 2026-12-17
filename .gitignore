@@ -35,3 +35,4 @@ test_supabase_link.cjs
 
 # Local Netlify folder
 .netlify
+.wrangler/
