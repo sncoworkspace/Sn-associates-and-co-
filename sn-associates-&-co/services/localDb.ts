@@ -1,23 +1,20 @@
 import { supabase } from './supabase';
 import { User, Product, Order, SecurityLog, ProfessionalService, ServiceResource, EbookResource, ConsultationPayment } from '../types';
-import { courses as dummyCourses } from '../data/courseData';
 import { authService } from './authService';
 import { APIClient } from './apiClient';
 import config from './config';
 
 import { emailService } from './emailService';
-import { fallbackServices } from '../data/serviceData';
+import { fallbackServices, productionServiceTemplates } from '../data/serviceData';
 
 /**
  * URLs are now managed through centralized config or APIClient.
  */
-const FORMSPREE_URL = "https://formspree.io/f/xvzprqlw";
+const FORMSPREE_URL = config.formspreeUrl;
 
 // Internal helper to send notifications to Google Sheets and Email
 const sendNotification = async (type: string, data: any) => {
     const payload = { ...data, form_type: type, timestamp: new Date().toISOString() };
-
-    console.log(`Sending notification for ${type}...`, payload);
 
     // 1. Resend Emails (Admin + User) - Priority
     try {
@@ -28,8 +25,8 @@ const sendNotification = async (type: string, data: any) => {
 
     // 2. Google Sheets Sync
     try {
-        if (GOOGLE_SHEETS_URL && !GOOGLE_SHEETS_URL.includes('placeholder')) {
-            await fetch(GOOGLE_SHEETS_URL, {
+        if (config.googleSheetsUrl) {
+            await fetch(config.googleSheetsUrl, {
                 method: 'POST',
                 mode: 'no-cors',
                 body: JSON.stringify(payload),
@@ -307,13 +304,12 @@ export const blogDb = {
         await APIClient.delete(`/api/blogs/${id}`);
     },
     update: async (id: string, blog: any) => {
-        await APIClient.put(`/api/blogs/${id}`, { blog });
+        await APIClient.patch(`/api/blogs/${id}`, { blog });
     }
 };
 
 export const formDb = {
     submitContact: async (formData: any) => {
-        console.log("Submitting contact inquiry to Supabase...");
         const { error } = await supabase.from('contact_submissions').insert([{
             name: formData.name,
             email: formData.email,
@@ -335,7 +331,6 @@ export const formDb = {
         return data || [];
     },
     submitBooking: async (bookingData: any) => {
-        console.log("Submitting consultation booking to Supabase...");
         const { error } = await supabase.from('consultation_bookings').insert([{
             name: bookingData.name,
             email: bookingData.email,
@@ -379,8 +374,6 @@ export const formDb = {
         return data || [];
     },
     submitEnrollment: async (enrollmentData: any) => {
-        console.log("Submitting enrollment to Supabase...", enrollmentData);
-
         // Map frontend camelCase to database snake_case
         const dbData = {
             name: enrollmentData.name,
@@ -440,7 +433,7 @@ export const servicesDb = {
             return fallbackServices;
         }
 
-        return (data || []).map(s => ({
+        const dbServices = (data || []).map(s => ({
             id: s.id,
             name: s.name,
             category: s.category,
@@ -460,6 +453,11 @@ export const servicesDb = {
             updatedAt: s.updated_at,
             image: SERVICE_IMAGES[s.name] || (s as any).image
         }));
+
+        const existingNames = new Set(dbServices.map(service => service.name.toLowerCase()));
+        const missingFallbacks = fallbackServices.filter(service => !existingNames.has(service.name.toLowerCase()));
+
+        return [...dbServices, ...missingFallbacks];
     },
 
     create: async (service: Partial<ProfessionalService>) => {
@@ -467,66 +465,22 @@ export const servicesDb = {
     },
 
     update: async (id: string, service: Partial<ProfessionalService>) => {
-            credentials: 'include'
-        });
-        if (!response.ok) throw new Error('Failed to delete service');
+        await APIClient.patch(`/api/services/${id}`, { service });
+    },
+
+    delete: async (id: string) => {
+        await APIClient.delete(`/api/services/${id}`);
     },
 
     seedServices: async () => {
-        const productionServices = [
-            // 1. Business Entity Incorporation & Registration
-            { name: "Proprietorship Registration", category: "Business Entity Incorporation & Registration", description: "Simple business structure for individual owners.", applicable_clients: ["Individuals"], fees: "Custom", status: "Active" },
-            { name: "Partnership Firm Registration", category: "Business Entity Incorporation & Registration", description: "Legal setup for shared business ownership.", applicable_clients: ["Businesses"], fees: "Custom", status: "Active" },
-            { name: "LLP Registration", category: "Business Entity Incorporation & Registration", description: "Limited liability protection with partnership flexibility.", applicable_clients: ["Businesses", "Startups"], fees: "Custom", status: "Active" },
-            { name: "Private Limited Company Registration", category: "Business Entity Incorporation & Registration", description: "Corporate structure ideal for startups and funding.", applicable_clients: ["Startups", "Businesses"], fees: "Custom", status: "Active" },
-            { name: "One Person Company (OPC)", category: "Business Entity Incorporation & Registration", description: "Single-owner corporate entity with limited liability.", applicable_clients: ["Individuals", "Startups"], fees: "Custom", status: "Active" },
-            { name: "Trust, Society & Section 8 Company", category: "Business Entity Incorporation & Registration", description: "Non-profit and charitable organization setups.", applicable_clients: ["Individuals", "Businesses"], fees: "Custom", status: "Active" },
-            { name: "Indian & Foreign Subsidiary Setup", category: "Business Entity Incorporation & Registration", description: "Cross-border business expansion solutions.", applicable_clients: ["Businesses"], fees: "Custom", status: "Active" },
-            { name: "Nidhi Company Registration", category: "Business Entity Incorporation & Registration", description: "Registration for mutual benefit companies in the NBFC sector.", applicable_clients: ["Businesses"], fees: "Custom", status: "Active" },
-            { name: "Startup India Registration", category: "Business Entity Incorporation & Registration", description: "DPIIT recognition for startups to unlock tax benefits and incentives.", applicable_clients: ["Startups"], fees: "Custom", status: "Active" },
-
-            // 2. Post-Incorporation & Business Registrations
-            { name: "PAN & TAN Application", category: "Post-Incorporation & Business Registrations", description: "Essential tax identification numbers.", applicable_clients: ["Individuals", "Businesses"], fees: "Custom", status: "Active" },
-            { name: "GST Registration & Amendments", category: "Post-Incorporation & Business Registrations", description: "Statutory indirect tax registration and updates.", applicable_clients: ["Businesses", "Startups"], fees: "Custom", status: "Active" },
-            { name: "MSME (Udyam) Registration", category: "Post-Incorporation & Business Registrations", description: "Government recognition for MSME benefits.", applicable_clients: ["Businesses"], fees: "Custom", status: "Active" },
-            { name: "Shop & Establishment License", category: "Post-Incorporation & Business Registrations", description: "Mandatory state-level commercial registration.", applicable_clients: ["Businesses"], fees: "Custom", status: "Active" },
-            { name: "PF & ESI Registration", category: "Post-Incorporation & Business Registrations", description: "Social security compliance for employee welfare.", applicable_clients: ["Businesses"], fees: "Custom", status: "Active" },
-            { name: "Trade & FSSAI (Food) License", category: "Post-Incorporation & Business Registrations", description: "Industrial trade and food safety certifications.", applicable_clients: ["Businesses"], fees: "Custom", status: "Active" },
-            { name: "Startup India Registration (Post-Inc)", category: "Post-Incorporation & Business Registrations", description: "Recognition for tax holidays and benefits.", applicable_clients: ["Startups"], fees: "Custom", status: "Active" },
-
-            // 3. Tax & Legal Compliance Services
-            { name: "Income Tax Advisory & ITR Filing", category: "Tax & Legal Compliance Services", description: "Strategic planning and return filing.", applicable_clients: ["Individuals", "Businesses"], fees: "Custom", status: "Active" },
-            { name: "Income Tax & GST Audit", category: "Tax & Legal Compliance Services", description: "Professional verification of accounts and tax.", applicable_clients: ["Businesses"], fees: "Custom", status: "Active" },
-            { name: "E-TDS Filing", category: "Tax & Legal Compliance Services", description: "Quarterly filing for tax deducted at source.", applicable_clients: ["Businesses"], fees: "Custom", status: "Active" },
-            { name: "Representation & Appeals", category: "Tax & Legal Compliance Services", description: "Legal defense before tax authorities.", applicable_clients: ["Individuals", "Businesses"], fees: "Custom", status: "Active" },
-            { name: "ROC Annual Filings", category: "Tax & Legal Compliance Services", description: "Corporate compliance with the Registrar of Companies.", applicable_clients: ["Businesses"], fees: "Custom", status: "Active" },
-            { name: "FDI & FEMA Compliance", category: "Tax & Legal Compliance Services", description: "Managing foreign investment regulations.", applicable_clients: ["Businesses"], fees: "Custom", status: "Active" },
-            { name: "Share Transfer & Reporting", category: "Tax & Legal Compliance Services", description: "Legal documentation for equity changes.", applicable_clients: ["Businesses"], fees: "Custom", status: "Active" },
-
-            // 4. Outsourcing, Accounting & CFO Services
-            { name: "Virtual CFO Services", category: "Outsourcing, Accounting & CFO Services", description: "High-level strategic financial leadership.", applicable_clients: ["Businesses", "Startups"], fees: "Custom", status: "Active" },
-            { name: "Outsourced Accounting & Bookkeeping", category: "Outsourcing, Accounting & CFO Services", description: "Digital accounting on Tally/Zoho/Quickbooks.", applicable_clients: ["Businesses", "Startups"], fees: "Custom", status: "Active" },
-            { name: "Payroll & Labour Law", category: "Outsourcing, Accounting & CFO Services", description: "Monthly salary processing and labour compliance.", applicable_clients: ["Businesses"], fees: "Custom", status: "Active" },
-            { name: "CMA Data & Project Reports", category: "Outsourcing, Accounting & CFO Services", description: "Financial projections for bank loans.", applicable_clients: ["Businesses"], fees: "Custom", status: "Active" },
-            { name: "Business Valuation", category: "Outsourcing, Accounting & CFO Services", description: "Accurate valuation for funding and mergers.", applicable_clients: ["Businesses", "Startups"], fees: "Custom", status: "Active" },
-            { name: "Due Diligence Services", category: "Outsourcing, Accounting & CFO Services", description: "Comprehensive legal and financial audits.", applicable_clients: ["Businesses", "Startups"], fees: "Custom", status: "Active" },
-            { name: "Registered Valuer Services", category: "Outsourcing, Accounting & CFO Services", description: "Official IBBI-certified valuations.", applicable_clients: ["Businesses"], fees: "Custom", status: "Active" },
-
-            // 5. Digital, Technology & Growth Services
-            { name: "Website Design & Development", category: "Digital, Technology & Growth Services", description: "High-performance professional websites.", applicable_clients: ["Startups", "Businesses"], fees: "Custom", status: "Active" },
-            { name: "SEO-Optimized Business Websites", category: "Digital, Technology & Growth Services", description: "Built to rank on Google search results.", applicable_clients: ["Businesses"], fees: "Custom", status: "Active" },
-            { name: "Digital Marketing & Promotion", category: "Digital, Technology & Growth Services", description: "Holistic online growth and visibility.", applicable_clients: ["Businesses", "Startups"], fees: "Custom", status: "Active" },
-            { name: "Social Media Marketing (SMM)", category: "Digital, Technology & Growth Services", description: "Branding across LinkedIn, Meta, and Instagram.", applicable_clients: ["Businesses", "Startups"], fees: "Custom", status: "Active" },
-            { name: "Google Ads Campaigns", category: "Digital, Technology & Growth Services", description: "Targeted lead generation through paid search.", applicable_clients: ["Businesses", "Startups"], fees: "Custom", status: "Active" },
-            { name: "Lead Generation & Branding", category: "Digital, Technology & Growth Services", description: "Building brand authority and sales pipelines.", applicable_clients: ["Businesses", "Startups"], fees: "Custom", status: "Active" },
-
-            // 6. SNAC Academy: Professional Training
-            { name: "GST Master Course (Practical)", category: "SNAC Academy: Professional Training", description: "Live portal training for practitioners.", applicable_clients: ["Individuals"], fees: "Custom", status: "Active" },
-            { name: "ITR Master Course", category: "SNAC Academy: Professional Training", description: "End-to-end Income Tax filing workshops.", applicable_clients: ["Individuals"], fees: "Custom", status: "Active" },
-            { name: "Compliance Guides & Toolkits", category: "SNAC Academy: Professional Training", description: "Ready-to-use business document templates.", applicable_clients: ["Businesses", "Startups"], fees: "Custom", status: "Active" },
-            { name: "Internship Programs", category: "SNAC Academy: Professional Training", description: "15-day, 30-day, and 3-month practical certifications.", applicable_clients: ["Individuals"], fees: "Custom", status: "Active" },
-            { name: "Business Strategy E-Books", category: "SNAC Academy: Professional Training", description: "Growth manuals for startups and MSMEs.", applicable_clients: ["Individuals", "Businesses"], fees: "Custom", status: "Active" }
-        ];
+        const productionServices = productionServiceTemplates.map(service => ({
+            name: service.name,
+            category: service.category,
+            description: service.description,
+            applicable_clients: service.applicableClients,
+            fees: service.fees,
+            status: service.status
+        }));
 
         const { error } = await supabase.from('professional_services').insert(productionServices);
         if (error) throw error;
@@ -580,6 +534,8 @@ export const resourceDb = {
             category: r.category,
             status: r.status,
             buttonText: r.button_text,
+            price: r.price,
+            originalPrice: r.original_price,
             createdAt: r.created_at,
             updatedAt: r.updated_at
         }));
@@ -604,7 +560,9 @@ export const resourceDb = {
                     gdrive_url: resource.gdriveUrl,
                     category: resource.category,
                     status: resource.status || 'Active',
-                    button_text: resource.buttonText || 'Download Now'
+                    button_text: resource.buttonText || 'Download Now',
+                    price: resource.price || 299,
+                    original_price: resource.originalPrice || 999
                 }
             })
         });
@@ -630,6 +588,8 @@ export const resourceDb = {
                     category: resource.category,
                     status: resource.status,
                     button_text: resource.buttonText,
+                    price: resource.price,
+                    original_price: resource.originalPrice,
                     updated_at: new Date().toISOString()
                 }
             })

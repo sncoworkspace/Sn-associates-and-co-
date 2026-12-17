@@ -94,6 +94,10 @@ const AssetLibrary: React.FC<AssetLibraryProps> = ({ typeFilter = 'all', hideHea
     fetchAssets();
   }, [filterType]);
 
+  useEffect(() => {
+    setFilterType(typeFilter);
+  }, [typeFilter]);
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.title || !formData.category) {
@@ -238,8 +242,8 @@ const AssetLibrary: React.FC<AssetLibraryProps> = ({ typeFilter = 'all', hideHea
   };
 
   const filteredAssets = assets.filter(a => 
-    a.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    a.category.toLowerCase().includes(searchQuery.toLowerCase())
+    (a.title || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (a.category || '').toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   return (
@@ -308,21 +312,23 @@ const AssetLibrary: React.FC<AssetLibraryProps> = ({ typeFilter = 'all', hideHea
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
-        <div className="flex items-center gap-2">
-          {['all', 'ebook', 'course', 'internship'].map(type => (
-            <button
-              key={type}
-              onClick={() => setFilterType(type)}
-              className={`px-4 py-1.5 rounded-lg text-xs font-bold capitalize transition-all ${
-                filterType === type 
-                  ? 'bg-slate-900 text-white' 
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              {type}
-            </button>
-          ))}
-        </div>
+        {typeFilter === 'all' && (
+          <div className="flex items-center gap-2">
+            {['all', 'ebook', 'course', 'internship'].map(type => (
+              <button
+                key={type}
+                onClick={() => setFilterType(type)}
+                className={`px-4 py-1.5 rounded-lg text-xs font-bold capitalize transition-all ${
+                  filterType === type 
+                    ? 'bg-slate-900 text-white' 
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {type}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {loading ? (
@@ -431,25 +437,27 @@ const AssetLibrary: React.FC<AssetLibraryProps> = ({ typeFilter = 'all', hideHea
             <form onSubmit={handleSave} className="p-8 space-y-6">
               <div className="max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
                 <div className="grid grid-cols-2 gap-6">
-                  <div className="col-span-2 space-y-2">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Type</label>
-                    <select 
-                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 outline-none transition font-bold text-slate-900"
-                      value={formData.type}
-                      onChange={(e) => {
-                        const newType = e.target.value as any;
-                        setFormData({
-                          ...formData, 
-                          type: newType,
-                          category: newType === 'internship' ? 'Professional Training' : formData.category
-                        });
-                      }}
-                    >
-                      <option value="course">Video Course</option>
-                      <option value="ebook">E-Book (PDF/EPUB)</option>
-                      <option value="internship">Internship Program</option>
-                    </select>
-                  </div>
+                  {typeFilter === 'all' && (
+                    <div className="col-span-2 space-y-2">
+                      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Type</label>
+                      <select 
+                        className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 outline-none transition font-bold text-slate-900"
+                        value={formData.type}
+                        onChange={(e) => {
+                          const newType = e.target.value as any;
+                          setFormData({
+                            ...formData, 
+                            type: newType,
+                            category: newType === 'internship' ? 'Professional Training' : formData.category
+                          });
+                        }}
+                      >
+                        <option value="course">Video Course</option>
+                        <option value="ebook">E-Book (PDF/EPUB)</option>
+                        <option value="internship">Internship Program</option>
+                      </select>
+                    </div>
+                  )}
 
                   <div className="col-span-2 space-y-2">
                     <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
@@ -487,8 +495,8 @@ const AssetLibrary: React.FC<AssetLibraryProps> = ({ typeFilter = 'all', hideHea
                       type="number" 
                       placeholder="0"
                       className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 outline-none transition font-bold text-slate-900"
-                      value={formData.amount}
-                      onChange={(e) => setFormData({...formData, amount: parseInt(e.target.value)})}
+                      value={formData.amount || 0}
+                      onChange={(e) => setFormData({...formData, amount: Number(e.target.value) || 0})}
                     />
                   </div>
 

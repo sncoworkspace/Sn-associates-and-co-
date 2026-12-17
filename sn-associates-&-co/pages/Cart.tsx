@@ -86,7 +86,7 @@ const Cart: React.FC = () => {
                             onClick={() => navigate('/checkout')}
                             className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-4 rounded-lg text-lg shadow-lg hover:shadow-xl transition flex justify-center items-center gap-2"
                         >
-                            Checkout <ArrowRight size={20} />
+                            Pay with Razorpay <ArrowRight size={20} />
                         </button>
 
                         <div className="mt-4 pt-4 border-t border-slate-100 space-y-2">

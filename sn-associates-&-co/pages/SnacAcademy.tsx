@@ -5,10 +5,12 @@ import {
   GraduationCap, Briefcase, Rocket, CheckCircle2, Phone, Clock, Star, Users,
   MapPin, ArrowRight, ShieldCheck, HeartHandshake, BookOpen, Globe, Lightbulb, Loader2
 } from 'lucide-react';
-import { productDb } from '../services/localDb';
+import { cartDb, productDb } from '../services/localDb';
 import { Product } from '../types';
+import { toast } from 'react-hot-toast';
 
 const SnacAcademy: React.FC = () => {
+  const navigate = useNavigate();
   const [internships, setInternships] = React.useState<Product[]>([]);
   const [loading, setLoading] = React.useState(true);
 
@@ -25,6 +27,12 @@ const SnacAcademy: React.FC = () => {
     };
     fetchInternships();
   }, []);
+
+  const startRazorpayCheckout = (program: Product) => {
+    cartDb.addToCart(program);
+    toast.success('Added to secure checkout');
+    navigate('/checkout');
+  };
 
   return (
     <div className="bg-white min-h-screen font-sans">
@@ -133,10 +141,17 @@ const SnacAcademy: React.FC = () => {
                   </ul>
                   <Link
                     to={`/product/${program.id}`}
-                    className={`w-full inline-block py-4 rounded-xl font-bold transition text-center ${idx === 1 && internships.length === 3 ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-600/20' : 'border-2 border-slate-900 text-slate-900 hover:bg-slate-900 hover:text-white'}`}
+                    className={`w-full inline-block py-3 rounded-xl font-bold transition text-center ${idx === 1 && internships.length === 3 ? 'bg-white/10 text-white hover:bg-white/15 border border-white/15' : 'border-2 border-slate-900 text-slate-900 hover:bg-slate-900 hover:text-white'}`}
                   >
                     View Details
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => startRazorpayCheckout(program)}
+                    className={`mt-3 w-full py-4 rounded-xl font-bold transition text-center flex items-center justify-center gap-2 active:scale-95 ${idx === 1 && internships.length === 3 ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-600/20' : 'bg-slate-900 text-white hover:bg-black'}`}
+                  >
+                    <ShieldCheck size={18} /> Pay with Razorpay
+                  </button>
                 </div>
               ))}
               {internships.length === 0 && (

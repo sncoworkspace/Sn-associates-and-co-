@@ -81,7 +81,7 @@ const Services: React.FC = () => {
 
   const getCategoryImage = (cat: string): string => {
     // Business Entity Incorporation & Registration - Company formation, legal documents
-    if (cat.includes('Incorporation')) return 'https://images.unsplash.com/photo-1589829085413-56de8ae18c73?auto=format&fit=crop&q=80&w=800';
+    if (cat.includes('Incorporation')) return 'https://images.unsplash.com/photo-1454165833767-1316b044d1d7?auto=format&fit=crop&q=80&w=800';
     // Post-Incorporation - GST, licenses, registrations
     if (cat.includes('Post-Incorporation')) return 'https://images.unsplash.com/photo-1633158829585-23ba8f7c8caf?auto=format&fit=crop&q=80&w=800';
     // Tax & Legal Compliance - ITR, audits, tax filings

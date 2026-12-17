@@ -13,7 +13,7 @@ const TermsOfService: React.FC = () => {
                         <div className="inline-flex items-center gap-2 bg-blue-600/20 text-blue-400 px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-[0.2em] mb-6 border border-blue-500/20">
                             <Scale size={14} /> Legal Documentation
                         </div>
-                        <h1 className="text-4xl md:text-5xl font-bold font-serif mb-4">Terms of Service</h1>
+                        <h1 className="text-4xl md:text-5xl font-bold font-serif mb-4">Terms and Conditions</h1>
                         <p className="text-slate-400 text-lg">Last Updated: {new Date().toLocaleDateString()}</p>
                     </div>
                 </div>
@@ -27,52 +27,73 @@ const TermsOfService: React.FC = () => {
                             1. Introduction
                         </h2>
                         <p>
-                            Welcome to SN Associates & Co. These Terms of Service ("Terms") govern your use of our website and services. By accessing or using our services, you agree to be bound by these Terms. If you disagree with any part of the terms, then you may not access the Service.
+                            Welcome to snassociatesandco.com. These terms and conditions outline the rules and regulations for the use of SN Associates & Co's website, located at https://snassociatesandco.com.
+                        </p>
+                        <p className="mt-4">
+                            By accessing this website, we assume you accept these terms and conditions. Do not continue to use snassociatesandco.com if you do not agree to all of the terms and conditions stated on this page.
                         </p>
                     </section>
 
                     <section>
-                        <h2 className="text-2xl font-bold text-slate-900 mb-4">2. Services</h2>
+                        <h2 className="text-2xl font-bold text-slate-900 mb-4">2. Terminology</h2>
                         <p className="mb-4">
-                            SN Associates & Co provides tax, legal, compliance, and digital solutions. All services are subject to availability and acceptance by us. We reserve the right to refuse service to anyone for any reason at any time.
+                            The following terminology applies to these Terms and Conditions, Privacy Statement and Disclaimer Notice and all Agreements: "Client", "You" and "Your" refers to you, the person using this website and compliant with the Company's terms and conditions. "The Company", "Ourselves", "We", "Our" and "Us" refers to SN Associates & Co. "Party", "Parties", or "Us" refers to both the Client and ourselves.
+                        </p>
+                        <p>
+                            All terms refer to the offer, acceptance and consideration of payment necessary to undertake the process of our assistance to the Client for the purpose of meeting the Client's needs in respect of the Company's stated services, in accordance with and subject to the prevailing law of India.
                         </p>
                     </section>
 
                     <section>
-                        <h2 className="text-2xl font-bold text-slate-900 mb-4">3. Accounts</h2>
+                        <h2 className="text-2xl font-bold text-slate-900 mb-4">3. Cookies</h2>
                         <p>
-                            When you create an account with us, you must provide us information that is accurate, complete, and current at all times. Failure to do so constitutes a breach of the Terms, which may result in immediate termination of your account on our Service.
+                            We employ the use of cookies. By accessing snassociatesandco.com, you agree to use cookies in agreement with the SN Associates & Co Privacy Policy. Cookies are used by our website to enable certain functionality and make it easier for people visiting our website. Some affiliate or advertising partners may also use cookies.
                         </p>
                     </section>
 
                     <section>
                         <h2 className="text-2xl font-bold text-slate-900 mb-4 flex items-center gap-3">
+                            <Scale className="text-blue-600" size={24} />
+                            4. License
+                        </h2>
+                        <p className="mb-4">
+                            Unless otherwise stated, SN Associates & Co and/or its licensors own the intellectual property rights for all material on snassociatesandco.com. All intellectual property rights are reserved. You may access this website for your own personal use subject to restrictions set in these terms and conditions.
+                        </p>
+                        <ul className="list-disc pl-6 space-y-2 marker:text-blue-500">
+                            <li>You must not republish material from snassociatesandco.com.</li>
+                            <li>You must not sell, rent, or sub-license material from snassociatesandco.com.</li>
+                            <li>You must not reproduce, duplicate, or copy material from snassociatesandco.com.</li>
+                            <li>You must not redistribute content from snassociatesandco.com.</li>
+                        </ul>
+                    </section>
+
+                    <section>
+                        <h2 className="text-2xl font-bold text-slate-900 mb-4">5. User Comments</h2>
+                        <p>
+                            Parts of this website may offer an opportunity for users to post and exchange opinions and information. SN Associates & Co does not filter, edit, publish, or review comments before they appear on the website. Comments reflect the views and opinions of the person who posts them and do not necessarily reflect the views of SN Associates & Co.
+                        </p>
+                        <ul className="list-disc pl-6 space-y-2 marker:text-blue-500 mt-4">
+                            <li>You are entitled to post comments and have all necessary licenses and consents to do so.</li>
+                            <li>Comments must not invade any intellectual property right of any third party.</li>
+                            <li>Comments must not contain defamatory, offensive, indecent, or unlawful material.</li>
+                            <li>Comments must not be used to solicit or promote unlawful activity.</li>
+                        </ul>
+                    </section>
+
+                    <section>
+                        <h2 className="text-2xl font-bold text-slate-900 mb-4 flex items-center gap-3">
                             <AlertTriangle className="text-amber-500" size={24} />
-                            4. Limitation of Liability
+                            6. Limitation of Liability
                         </h2>
                         <p>
-                            In no event shall SN Associates & Co, nor its directors, employees, partners, agents, suppliers, or affiliates, be liable for any indirect, incidental, special, consequential or punitive damages, including without limitation, loss of profits, data, use, goodwill, or other intangible losses, resulting from (i) your access to or use of or inability to access or use the Service; (ii) any conduct or content of any third party on the Service; (iii) any content obtained from the Service; and (iv) unauthorized access, use or alteration of your transmissions or content, whether based on warranty, contract, tort (including negligence) or any other legal theory, whether or not we have been informed of the possibility of such damage, and even if a remedy set forth herein is found to have failed of its essential purpose.
+                            To the extent permitted by applicable laws, SN Associates & Co shall not be liable for user comments or for any liability, damages, or expenses caused or suffered as a result of use of this website. We reserve the right to monitor and remove comments that may be inappropriate, offensive, or in breach of these terms.
                         </p>
                     </section>
 
                     <section>
-                        <h2 className="text-2xl font-bold text-slate-900 mb-4">5. Governing Law</h2>
+                        <h2 className="text-2xl font-bold text-slate-900 mb-4">7. Governing Law and Contact</h2>
                         <p>
-                            These Terms shall be governed and construed in accordance with the laws of India, without regard to its conflict of law provisions.
-                        </p>
-                    </section>
-
-                    <section>
-                        <h2 className="text-2xl font-bold text-slate-900 mb-4">6. Changes</h2>
-                        <p>
-                            We reserve the right, at our sole discretion, to modify or replace these Terms at any time. If a revision is material we will try to provide at least 30 days notice prior to any new terms taking effect. What constitutes a material change will be determined at our sole discretion.
-                        </p>
-                    </section>
-
-                    <section>
-                        <h2 className="text-2xl font-bold text-slate-900 mb-4">7. Contact Us</h2>
-                        <p>
-                            If you have any questions about these Terms, please contact us:
+                            These terms shall be governed by the laws of India. If you have any questions about these Terms and Conditions, please contact us:
                         </p>
                         <ul className="mt-4 space-y-2 font-bold text-slate-900">
                             <li>By email: snco.workspace@gmail.com</li>

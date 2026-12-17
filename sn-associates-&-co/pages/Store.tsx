@@ -1,12 +1,13 @@
-
-import React, { useState, useEffect } from 'react';
-import { Star, ArrowRight, Loader2, BookOpen, Video } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { productDb } from '../services/localDb';
+import React, { useEffect, useState } from 'react';
+import { ArrowRight, Loader2, ShieldCheck, Star } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { toast } from 'react-hot-toast';
+import { cartDb, productDb } from '../services/localDb';
 import { Product } from '../types';
 
 const Store: React.FC = () => {
-  const [filter, setFilter] = useState<'All' | 'E-Book' | 'Course'>('All');
+  const navigate = useNavigate();
+  const [filter, setFilter] = useState<'All' | 'E-Book' | 'Course' | 'Internship'>('All');
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -16,7 +17,7 @@ const Store: React.FC = () => {
         const data = await productDb.getAll();
         setProducts(data);
       } catch (e) {
-        console.error("Store error", e);
+        console.error('Store error', e);
       } finally {
         setLoading(false);
       }
@@ -27,6 +28,12 @@ const Store: React.FC = () => {
   const filteredProducts = filter === 'All'
     ? products
     : products.filter(p => p.type.toLowerCase() === (filter === 'E-Book' ? 'ebook' : filter.toLowerCase()));
+
+  const startRazorpayCheckout = (product: Product) => {
+    cartDb.addToCart(product);
+    toast.success('Added to secure checkout');
+    navigate('/checkout');
+  };
 
   return (
     <div className="bg-slate-50 min-h-screen">
@@ -46,11 +53,10 @@ const Store: React.FC = () => {
             {['All', 'E-Book', 'Course', 'Internship'].map((type) => (
               <button
                 key={type}
-                onClick={() => setFilter(type as any)}
-                className={`px-6 py-2 rounded-full text-sm font-bold transition-all ${filter === type
-                    ? 'bg-slate-900 text-white shadow-md'
-                    : 'text-slate-600 hover:bg-slate-50'
-                  }`}
+                onClick={() => setFilter(type as 'All' | 'E-Book' | 'Course' | 'Internship')}
+                className={`px-6 py-2 rounded-full text-sm font-bold transition-all ${
+                  filter === type ? 'bg-slate-900 text-white shadow-md' : 'text-slate-600 hover:bg-slate-50'
+                }`}
               >
                 {type === 'All' ? 'All' : `${type}s`}
               </button>
@@ -66,23 +72,26 @@ const Store: React.FC = () => {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
             {filteredProducts.map((product) => (
-              <Link
-                to={`/product/${product.id}`}
+              <div
                 key={product.id}
                 className="bg-white rounded-2xl border border-slate-200 overflow-hidden hover:shadow-2xl transition-all duration-300 group flex flex-col h-full shadow-sm"
               >
-                <div className="relative h-48 overflow-hidden bg-slate-100">
-                  <img src={product.image} alt={product.title} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
-                  <div className={`absolute top-3 left-3 px-2 py-1 rounded text-[9px] font-black uppercase shadow-lg text-white ${
-                    product.type.toLowerCase().includes('course') ? 'bg-purple-600' : 
-                    product.type.toLowerCase().includes('ebook') ? 'bg-green-600' : 'bg-amber-600'
-                  }`}>
-                    {product.type}
+                <Link to={`/product/${product.id}`} className="block">
+                  <div className="relative h-48 overflow-hidden bg-slate-100">
+                    <img src={product.image} alt={product.title} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                    <div className={`absolute top-3 left-3 px-2 py-1 rounded text-[9px] font-black uppercase shadow-lg text-white ${
+                      product.type.toLowerCase().includes('course') ? 'bg-purple-600' :
+                      product.type.toLowerCase().includes('ebook') ? 'bg-green-600' : 'bg-amber-600'
+                    }`}>
+                      {product.type}
+                    </div>
                   </div>
-                </div>
+                </Link>
 
                 <div className="p-5 flex flex-col flex-grow">
-                  <h3 className="font-bold text-slate-900 text-base mb-1 line-clamp-2 leading-tight h-10">{product.title}</h3>
+                  <Link to={`/product/${product.id}`} className="font-bold text-slate-900 text-base mb-1 line-clamp-2 leading-tight h-10 hover:text-blue-700 transition">
+                    {product.title}
+                  </Link>
                   <p className="text-[10px] font-bold text-blue-600 uppercase tracking-widest mb-3">{product.author}</p>
 
                   <div className="flex items-center gap-1 mb-4">
@@ -100,12 +109,20 @@ const Store: React.FC = () => {
                         <span className="text-xs text-slate-400 line-through ml-2">₹{product.originalPrice}</span>
                       )}
                     </div>
-                    <div className="bg-slate-100 p-2 rounded-xl group-hover:bg-blue-600 group-hover:text-white transition-all">
+                    <Link to={`/product/${product.id}`} className="bg-slate-100 p-2 rounded-xl group-hover:bg-blue-600 group-hover:text-white transition-all" aria-label={`View ${product.title}`}>
                       <ArrowRight size={18} />
-                    </div>
+                    </Link>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => startRazorpayCheckout(product)}
+                    className="mt-4 w-full bg-slate-900 hover:bg-black text-white font-bold py-3 rounded-xl text-sm transition flex items-center justify-center gap-2 active:scale-95"
+                  >
+                    <ShieldCheck size={16} /> Pay with Razorpay
+                  </button>
                 </div>
-              </Link>
+              </div>
             ))}
             {filteredProducts.length === 0 && (
               <div className="col-span-full py-20 text-center text-slate-400 font-bold">No products available in this category.</div>

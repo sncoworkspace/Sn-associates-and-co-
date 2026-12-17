@@ -164,7 +164,7 @@ const ProductDetail: React.FC = () => {
 
                  <div className="flex flex-col gap-4 mb-8">
                     <button onClick={handleBuyNow} className="w-full bg-slate-900 hover:bg-black text-white font-bold py-5 rounded-2xl text-lg transition shadow-xl shadow-slate-900/10 active:scale-95">
-                       Unlock Immediate Access
+                       Pay with Razorpay
                     </button>
                     <button onClick={handleAddToCart} className="w-full bg-white border-2 border-slate-900 hover:bg-slate-50 text-slate-900 font-bold py-4 rounded-2xl transition flex items-center justify-center gap-2 active:scale-95">
                        <ShoppingCart size={20} /> Add to Collection

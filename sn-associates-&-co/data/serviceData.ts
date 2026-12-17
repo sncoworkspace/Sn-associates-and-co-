@@ -1,5 +1,100 @@
 import { ProfessionalService } from '../types';
 
+type SeedService = Pick<ProfessionalService, 'name' | 'category' | 'description' | 'applicableClients' | 'fees' | 'status' | 'image'>;
+
+const now = () => new Date().toISOString();
+
+export const productionServiceTemplates: SeedService[] = [
+    { name: "Proprietorship Registration", category: "Business Entity Incorporation & Registration", description: "Simple business structure for individual owners.", applicableClients: ["Individuals"], fees: "Custom", status: "Active" },
+    { name: "Partnership Firm Registration", category: "Business Entity Incorporation & Registration", description: "Legal setup for shared business ownership.", applicableClients: ["Businesses"], fees: "Custom", status: "Active" },
+    { name: "LLP Registration", category: "Business Entity Incorporation & Registration", description: "Limited liability protection with partnership flexibility.", applicableClients: ["Businesses", "Startups"], fees: "Custom", status: "Active" },
+    { name: "Private Limited Company Registration", category: "Business Entity Incorporation & Registration", description: "Corporate structure ideal for startups and funding.", applicableClients: ["Startups", "Businesses"], fees: "Custom", status: "Active" },
+    { name: "One Person Company (OPC)", category: "Business Entity Incorporation & Registration", description: "Single-owner corporate entity with limited liability.", applicableClients: ["Individuals", "Startups"], fees: "Custom", status: "Active" },
+    { name: "Trust, Society & Section 8 Company", category: "Business Entity Incorporation & Registration", description: "Non-profit and charitable organization setups.", applicableClients: ["Individuals", "Businesses"], fees: "Custom", status: "Active" },
+    { name: "Indian & Foreign Subsidiary Setup", category: "Business Entity Incorporation & Registration", description: "Cross-border business expansion solutions.", applicableClients: ["Businesses"], fees: "Custom", status: "Active" },
+    { name: "Nidhi Company Registration", category: "Business Entity Incorporation & Registration", description: "Registration for mutual benefit companies in the NBFC sector.", applicableClients: ["Businesses"], fees: "Custom", status: "Active" },
+    { name: "Startup India Registration", category: "Business Entity Incorporation & Registration", description: "DPIIT recognition for startups to unlock tax benefits and incentives.", applicableClients: ["Startups"], fees: "Custom", status: "Active" },
+
+    { name: "PAN & TAN Application", category: "Post-Incorporation & Business Registrations", description: "Essential tax identification numbers.", applicableClients: ["Individuals", "Businesses"], fees: "Custom", status: "Active" },
+    { name: "GST Registration & Amendments", category: "Post-Incorporation & Business Registrations", description: "Statutory indirect tax registration and updates.", applicableClients: ["Businesses", "Startups"], fees: "Custom", status: "Active" },
+    { name: "MSME (Udyam) Registration", category: "Post-Incorporation & Business Registrations", description: "Government recognition for MSME benefits.", applicableClients: ["Businesses"], fees: "Custom", status: "Active" },
+    { name: "Shop & Establishment License", category: "Post-Incorporation & Business Registrations", description: "Mandatory state-level commercial registration.", applicableClients: ["Businesses"], fees: "Custom", status: "Active" },
+    { name: "PF & ESI Registration", category: "Post-Incorporation & Business Registrations", description: "Social security compliance for employee welfare.", applicableClients: ["Businesses"], fees: "Custom", status: "Active" },
+    { name: "Trade & FSSAI (Food) License", category: "Post-Incorporation & Business Registrations", description: "Industrial trade and food safety certifications.", applicableClients: ["Businesses"], fees: "Custom", status: "Active" },
+    { name: "Startup India Registration (Post-Inc)", category: "Post-Incorporation & Business Registrations", description: "Recognition for tax holidays and benefits.", applicableClients: ["Startups"], fees: "Custom", status: "Active" },
+
+    { name: "Income Tax Advisory & ITR Filing", category: "Tax & Legal Compliance Services", description: "Strategic planning and return filing.", applicableClients: ["Individuals", "Businesses"], fees: "Custom", status: "Active" },
+    { name: "Income Tax & GST Audit", category: "Tax & Legal Compliance Services", description: "Professional verification of accounts and tax.", applicableClients: ["Businesses"], fees: "Custom", status: "Active" },
+    { name: "E-TDS Filing", category: "Tax & Legal Compliance Services", description: "Quarterly filing for tax deducted at source.", applicableClients: ["Businesses"], fees: "Custom", status: "Active" },
+    { name: "Representation & Appeals", category: "Tax & Legal Compliance Services", description: "Legal defense before tax authorities.", applicableClients: ["Individuals", "Businesses"], fees: "Custom", status: "Active" },
+    { name: "ROC Annual Filings", category: "Tax & Legal Compliance Services", description: "Corporate compliance with the Registrar of Companies.", applicableClients: ["Businesses"], fees: "Custom", status: "Active" },
+    { name: "FDI & FEMA Compliance", category: "Tax & Legal Compliance Services", description: "Managing foreign investment regulations.", applicableClients: ["Businesses"], fees: "Custom", status: "Active" },
+    { name: "Share Transfer & Reporting", category: "Tax & Legal Compliance Services", description: "Legal documentation for equity changes.", applicableClients: ["Businesses"], fees: "Custom", status: "Active" },
+
+    { name: "Virtual CFO Services", category: "Outsourcing, Accounting & CFO Services", description: "High-level strategic financial leadership.", applicableClients: ["Businesses", "Startups"], fees: "Custom", status: "Active" },
+    { name: "Outsourced Accounting & Bookkeeping", category: "Outsourcing, Accounting & CFO Services", description: "Digital accounting on Tally/Zoho/Quickbooks.", applicableClients: ["Businesses", "Startups"], fees: "Custom", status: "Active" },
+    { name: "Payroll & Labour Law", category: "Outsourcing, Accounting & CFO Services", description: "Monthly salary processing and labour compliance.", applicableClients: ["Businesses"], fees: "Custom", status: "Active" },
+    { name: "CMA Data & Project Reports", category: "Outsourcing, Accounting & CFO Services", description: "Financial projections for bank loans.", applicableClients: ["Businesses"], fees: "Custom", status: "Active" },
+    { name: "Business Valuation", category: "Outsourcing, Accounting & CFO Services", description: "Accurate valuation for funding and mergers.", applicableClients: ["Businesses", "Startups"], fees: "Custom", status: "Active" },
+    { name: "Due Diligence Services", category: "Outsourcing, Accounting & CFO Services", description: "Comprehensive legal and financial audits.", applicableClients: ["Businesses", "Startups"], fees: "Custom", status: "Active" },
+    { name: "Registered Valuer Services", category: "Outsourcing, Accounting & CFO Services", description: "Official IBBI-certified valuations.", applicableClients: ["Businesses"], fees: "Custom", status: "Active" },
+
+    { name: "Website Design & Development", category: "Digital, Technology & Growth Services", description: "High-performance professional websites.", applicableClients: ["Startups", "Businesses"], fees: "Custom", status: "Active" },
+    { name: "SEO-Optimized Business Websites", category: "Digital, Technology & Growth Services", description: "Built to rank on Google search results.", applicableClients: ["Businesses"], fees: "Custom", status: "Active" },
+    { name: "Digital Marketing & Promotion", category: "Digital, Technology & Growth Services", description: "Holistic online growth and visibility.", applicableClients: ["Businesses", "Startups"], fees: "Custom", status: "Active" },
+    { name: "Social Media Marketing (SMM)", category: "Digital, Technology & Growth Services", description: "Branding across LinkedIn, Meta, and Instagram.", applicableClients: ["Businesses", "Startups"], fees: "Custom", status: "Active" },
+    { name: "Google Ads Campaigns", category: "Digital, Technology & Growth Services", description: "Targeted lead generation through paid search.", applicableClients: ["Businesses", "Startups"], fees: "Custom", status: "Active" },
+    { name: "Lead Generation & Branding", category: "Digital, Technology & Growth Services", description: "Building brand authority and sales pipelines.", applicableClients: ["Businesses", "Startups"], fees: "Custom", status: "Active" },
+
+    { name: "GST Master Course (Practical)", category: "SNAC Academy: Professional Training", description: "Live portal training for practitioners.", applicableClients: ["Individuals"], fees: "Custom", status: "Active" },
+    { name: "Proprietorship Registration", category: "Business Entity Incorporation & Registration", description: "Simple business structure for individual owners.", applicableClients: ["Individuals"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&q=80&w=800" },
+    { name: "Partnership Firm Registration", category: "Business Entity Incorporation & Registration", description: "Legal setup for shared business ownership.", applicableClients: ["Businesses"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&q=80&w=800" },
+    { name: "LLP Registration", category: "Business Entity Incorporation & Registration", description: "Limited liability protection with partnership flexibility.", applicableClients: ["Businesses", "Startups"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&q=80&w=800" },
+    { name: "Private Limited Company Registration", category: "Business Entity Incorporation & Registration", description: "Corporate structure ideal for startups and funding.", applicableClients: ["Startups", "Businesses"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&q=80&w=800" },
+    { name: "One Person Company (OPC)", category: "Business Entity Incorporation & Registration", description: "Single-owner corporate entity with limited liability.", applicableClients: ["Individuals", "Startups"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&q=80&w=800" },
+    { name: "Trust, Society & Section 8 Company", category: "Business Entity Incorporation & Registration", description: "Non-profit and charitable organization setups.", applicableClients: ["Individuals", "Businesses"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1593113630400-ea4288922497?auto=format&fit=crop&q=80&w=800" },
+    { name: "Indian & Foreign Subsidiary Setup", category: "Business Entity Incorporation & Registration", description: "Cross-border business expansion solutions.", applicableClients: ["Businesses"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&q=80&w=800" },
+    { name: "Nidhi Company Registration", category: "Business Entity Incorporation & Registration", description: "Registration for mutual benefit companies in the NBFC sector.", applicableClients: ["Businesses"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&q=80&w=800" },
+    { name: "Startup India Registration", category: "Business Entity Incorporation & Registration", description: "DPIIT recognition for startups to unlock tax benefits and incentives.", applicableClients: ["Startups"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&q=80&w=800" },
+
+    { name: "PAN & TAN Application", category: "Post-Incorporation & Business Registrations", description: "Essential tax identification numbers.", applicableClients: ["Individuals", "Businesses"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1554224154-26032ffc0d07?auto=format&fit=crop&q=80&w=800" },
+    { name: "GST Registration & Amendments", category: "Post-Incorporation & Business Registrations", description: "Statutory indirect tax registration and updates.", applicableClients: ["Businesses", "Startups"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&q=80&w=800" },
+    { name: "MSME (Udyam) Registration", category: "Post-Incorporation & Business Registrations", description: "Government recognition for MSME benefits.", applicableClients: ["Businesses"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&q=80&w=800" },
+    { name: "Shop & Establishment License", category: "Post-Incorporation & Business Registrations", description: "Mandatory state-level commercial registration.", applicableClients: ["Businesses"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&q=80&w=800" },
+    { name: "PF & ESI Registration", category: "Post-Incorporation & Business Registrations", description: "Social security compliance for employee welfare.", applicableClients: ["Businesses"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&q=80&w=800" },
+    { name: "Trade & FSSAI (Food) License", category: "Post-Incorporation & Business Registrations", description: "Industrial trade and food safety certifications.", applicableClients: ["Businesses"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&q=80&w=800" },
+    { name: "Startup India Registration (Post-Inc)", category: "Post-Incorporation & Business Registrations", description: "Recognition for tax holidays and benefits.", applicableClients: ["Startups"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&q=80&w=800" },
+
+    { name: "Income Tax Advisory & ITR Filing", category: "Tax & Legal Compliance Services", description: "Strategic planning and return filing.", applicableClients: ["Individuals", "Businesses"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1554224154-26032ffc0d07?auto=format&fit=crop&q=80&w=800" },
+    { name: "Income Tax & GST Audit", category: "Tax & Legal Compliance Services", description: "Professional verification of accounts and tax.", applicableClients: ["Businesses"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&q=80&w=800" },
+    { name: "E-TDS Filing", category: "Tax & Legal Compliance Services", description: "Quarterly filing for tax deducted at source.", applicableClients: ["Businesses"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&q=80&w=800" },
+    { name: "Representation & Appeals", category: "Tax & Legal Compliance Services", description: "Legal defense before tax authorities.", applicableClients: ["Individuals", "Businesses"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1589829545856-d130545f5777?auto=format&fit=crop&q=80&w=800" },
+    { name: "ROC Annual Filings", category: "Tax & Legal Compliance Services", description: "Corporate compliance with the Registrar of Companies.", applicableClients: ["Businesses"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&q=80&w=800" },
+    { name: "FDI & FEMA Compliance", category: "Tax & Legal Compliance Services", description: "Managing foreign investment regulations.", applicableClients: ["Businesses"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?auto=format&fit=crop&q=80&w=800" },
+    { name: "Share Transfer & Reporting", category: "Tax & Legal Compliance Services", description: "Legal documentation for equity changes.", applicableClients: ["Businesses"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&q=80&w=800" },
+
+    { name: "Virtual CFO Services", category: "Outsourcing, Accounting & CFO Services", description: "High-level strategic financial leadership.", applicableClients: ["Businesses", "Startups"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&q=80&w=800" },
+    { name: "Outsourced Accounting & Bookkeeping", category: "Outsourcing, Accounting & CFO Services", description: "Digital accounting on Tally/Zoho/Quickbooks.", applicableClients: ["Businesses", "Startups"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&q=80&w=800" },
+    { name: "Payroll & Labour Law", category: "Outsourcing, Accounting & CFO Services", description: "Monthly salary processing and labour compliance.", applicableClients: ["Businesses"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&q=80&w=800" },
+    { name: "CMA Data & Project Reports", category: "Outsourcing, Accounting & CFO Services", description: "Financial projections for bank loans.", applicableClients: ["Businesses"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&q=80&w=800" },
+    { name: "Business Valuation", category: "Outsourcing, Accounting & CFO Services", description: "Accurate valuation for funding and mergers.", applicableClients: ["Businesses", "Startups"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&q=80&w=800" },
+    { name: "Due Diligence Services", category: "Outsourcing, Accounting & CFO Services", description: "Comprehensive legal and financial audits.", applicableClients: ["Businesses", "Startups"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&q=80&w=800" },
+    { name: "Registered Valuer Services", category: "Outsourcing, Accounting & CFO Services", description: "Official IBBI-certified valuations.", applicableClients: ["Businesses"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&q=80&w=800" },
+
+    { name: "Website Design & Development", category: "Digital, Technology & Growth Services", description: "High-performance professional websites.", applicableClients: ["Startups", "Businesses"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&q=80&w=800" },
+    { name: "SEO-Optimized Business Websites", category: "Digital, Technology & Growth Services", description: "Built to rank on Google search results.", applicableClients: ["Businesses"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&q=80&w=800" },
+    { name: "Digital Marketing & Promotion", category: "Digital, Technology & Growth Services", description: "Holistic online growth and visibility.", applicableClients: ["Businesses", "Startups"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&q=80&w=800" },
+    { name: "Social Media Marketing (SMM)", category: "Digital, Technology & Growth Services", description: "Branding across LinkedIn, Meta, and Instagram.", applicableClients: ["Businesses", "Startups"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1611162617474-5b21e879e113?auto=format&fit=crop&q=80&w=800" },
+    { name: "Google Ads Campaigns", category: "Digital, Technology & Growth Services", description: "Targeted lead generation through paid search.", applicableClients: ["Businesses", "Startups"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&q=80&w=800" },
+    { name: "Lead Generation & Branding", category: "Digital, Technology & Growth Services", description: "Building brand authority and sales pipelines.", applicableClients: ["Businesses", "Startups"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&q=80&w=800" },
+
+    { name: "GST Master Course (Practical)", category: "SNAC Academy: Professional Training", description: "Live portal training for practitioners.", applicableClients: ["Individuals"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&q=80&w=800" },
+    { name: "ITR Master Course", category: "SNAC Academy: Professional Training", description: "End-to-end Income Tax filing workshops.", applicableClients: ["Individuals"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&q=80&w=800" },
+    { name: "Compliance Guides & Toolkits", category: "SNAC Academy: Professional Training", description: "Ready-to-use business document templates.", applicableClients: ["Businesses", "Startups"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&q=80&w=800" },
+    { name: "Internship Programs", category: "SNAC Academy: Professional Training", description: "15-day, 30-day, and 3-month practical certifications.", applicableClients: ["Individuals"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&q=80&w=800" },
+    { name: "Business Strategy E-Books", category: "SNAC Academy: Professional Training", description: "Growth manuals for startups and MSMEs.", applicableClients: ["Individuals", "Businesses"], fees: "Custom", status: "Active", image: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&q=80&w=800" }
+];
+
 export const fallbackServices: ProfessionalService[] = [
     {
         id: 'fb-1',
@@ -10,6 +105,7 @@ export const fallbackServices: ProfessionalService[] = [
         fees: "Custom",
         status: "Active",
         resources: [],
+        image: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&q=80&w=800",
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
     },
@@ -22,6 +118,7 @@ export const fallbackServices: ProfessionalService[] = [
         fees: "Custom",
         status: "Active",
         resources: [],
+        image: "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&q=80&w=800",
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
     },
@@ -34,6 +131,7 @@ export const fallbackServices: ProfessionalService[] = [
         fees: "Custom",
         status: "Active",
         resources: [],
+        image: "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&q=80&w=800",
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
     },
@@ -46,6 +144,7 @@ export const fallbackServices: ProfessionalService[] = [
         fees: "Custom",
         status: "Active",
         resources: [],
+        image: "https://images.unsplash.com/photo-1554224154-26032ffc0d07?auto=format&fit=crop&q=80&w=800",
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
     },
@@ -58,6 +157,7 @@ export const fallbackServices: ProfessionalService[] = [
         fees: "Custom",
         status: "Active",
         resources: [],
+        image: "https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&q=80&w=800",
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
     },
@@ -70,6 +170,7 @@ export const fallbackServices: ProfessionalService[] = [
         fees: "Custom",
         status: "Active",
         resources: [],
+        image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&q=80&w=800",
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
     },
@@ -82,6 +183,7 @@ export const fallbackServices: ProfessionalService[] = [
         fees: "Custom",
         status: "Active",
         resources: [],
+        image: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&q=80&w=800",
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
     }

@@ -4,6 +4,14 @@ import { Facebook, Twitter, Linkedin, Instagram, Mail, Phone, MapPin, Globe, Shi
 
 const Footer: React.FC = () => {
     const currentYear = new Date().getFullYear();
+    const quickLinks = [
+        { label: 'About Us', path: '/about' },
+        { label: 'Services', path: '/services' },
+        { label: 'Contact', path: '/contact' },
+        { label: 'Blog', path: '/blog' },
+        { label: 'Careers', path: '/careers' },
+        { label: 'Resources', path: '/resources' }
+    ];
 
     return (
         <footer className="bg-slate-900 pt-20 pb-10 text-slate-300 border-t border-slate-800 relative overflow-hidden">
@@ -44,14 +52,14 @@ const Footer: React.FC = () => {
                             <Globe size={18} className="text-blue-500" /> Quick Links
                         </h4>
                         <ul className="space-y-3">
-                            {['About Us', 'Services', 'Contact', 'News', 'Careers', 'Resources'].map((item) => (
-                                <li key={item}>
+                            {quickLinks.map((item) => (
+                                <li key={item.path}>
                                     <Link
-                                        to={`/${item.toLowerCase().replace(' ', '-')}`}
+                                        to={item.path}
                                         className="text-slate-400 hover:text-blue-400 transition-colors flex items-center gap-2 text-sm group"
                                     >
                                         <ArrowRight size={12} className="opacity-0 group-hover:opacity-100 -ml-4 group-hover:ml-0 transition-all text-blue-500" />
-                                        {item}
+                                        {item.label}
                                     </Link>
                                 </li>
                             ))}
@@ -105,8 +113,9 @@ const Footer: React.FC = () => {
                                 </div>
                                 <div>
                                     <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Phone Support</p>
-                                    <p className="text-slate-300 text-sm font-bold hover:text-white transition-colors">
+                                    <p className="text-slate-300 text-sm font-bold hover:text-white transition-colors flex flex-col gap-1">
                                         <a href="tel:+917406581456">+91 7406581456</a>
+                                        <a href="tel:+917406545609">+91 7406545609</a>
                                     </p>
                                 </div>
                             </div>
@@ -136,7 +145,10 @@ const Footer: React.FC = () => {
                             Privacy Policy
                         </Link>
                         <Link to="/terms-of-service" className="text-slate-500 hover:text-white text-xs font-medium transition-colors">
-                            Terms of Service
+                            Terms & Conditions
+                        </Link>
+                        <Link to="/disclaimer" className="text-slate-500 hover:text-white text-xs font-medium transition-colors">
+                            Disclaimer
                         </Link>
                         <Link to="/contact" className="text-slate-500 hover:text-white text-xs font-medium transition-colors">
                             Support

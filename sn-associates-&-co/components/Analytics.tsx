@@ -19,14 +19,6 @@ const Analytics: React.FC = () => {
     const location = useLocation();
 
     useEffect(() => {
-        // This hook runs on every route change
-        // You can add page view tracking here if needed for single page apps
-        // e.g. ReactGA.send({ hitType: "pageview", page: location.pathname });
-
-        console.log('Route changed to:', location.pathname);
-    }, [location]);
-
-    useEffect(() => {
         // Helper to load external scripts
         const loadScript = (id: string, src: string, innerHTML?: string) => {
             if (document.getElementById(id)) return;

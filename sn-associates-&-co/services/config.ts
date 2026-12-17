@@ -9,6 +9,8 @@ interface Config {
     supabaseAnonKey: string;
     razorpayKeyId: string;
     apiUrl: string;
+    googleSheetsUrl: string;
+    formspreeUrl: string;
     isProduction: boolean;
 }
 
@@ -17,6 +19,8 @@ const config: Config = {
     supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY || '',
     razorpayKeyId: import.meta.env.VITE_RAZORPAY_KEY_ID || '',
     apiUrl: import.meta.env.VITE_API_URL || '',
+    googleSheetsUrl: import.meta.env.VITE_GOOGLE_SHEETS_URL || '',
+    formspreeUrl: import.meta.env.VITE_FORMSPREE_URL || 'https://formspree.io/f/xvzprqlw',
     isProduction: import.meta.env.PROD
 };
 

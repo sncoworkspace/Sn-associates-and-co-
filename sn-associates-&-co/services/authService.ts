@@ -1,5 +1,4 @@
 import { User } from '../types';
-import { supabase } from './supabase';
 import { APIClient } from './apiClient';
 
 export interface AuthResponse {
@@ -25,6 +24,11 @@ export const authService = {
      }
      cachedUser = user;
      window.dispatchEvent(new Event('storage'));
+  },
+  refreshUser: async (): Promise<User | null> => {
+    const user = await authService.getCurrentUserSecure();
+    authService.setCachedUser(user);
+    return user;
   },
   
   register: async (name: string, email: string, password: string, phone?: string): Promise<AuthResponse> => {
@@ -52,6 +56,24 @@ export const authService = {
     } catch (err: any) {
       console.error("Login failed:", err);
       return { success: false, message: err.message || "Authentication failed." };
+    }
+  },
+
+  syncSessionWithBackend: async (session: any): Promise<AuthResponse> => {
+    try {
+      const data = await APIClient.post<any>('/api/auth/session', {
+        access_token: session.access_token,
+        refresh_token: session.refresh_token
+      });
+      authService.setCachedUser(data.user);
+
+      return {
+        success: true,
+        user: data.user,
+        message: 'Session established.'
+      };
+    } catch (err: any) {
+      return { success: false, message: err.message || 'Could not establish secure session.' };
     }
   },
 
@@ -92,6 +114,7 @@ export const authService = {
   },
 
   resetPassword: async (email: string): Promise<AuthResponse> => {
+    const { supabase } = await import('./supabase');
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/reset-password`,
     });

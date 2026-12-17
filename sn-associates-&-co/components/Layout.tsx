@@ -1,20 +1,21 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { NavItem, User } from '../types';
 import { Menu, X, Phone, Mail, MapPin, Linkedin, Facebook, Youtube, Instagram, ShoppingBag, LogOut, User as UserIcon, ShoppingCart, Shield, LayoutDashboard, Briefcase, GraduationCap, BookOpen, Settings, Lock } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import WhatsAppButton from './WhatsAppButton';
-import ChatWidget from './ChatWidget';
 import Footer from './Footer';
 import CookieConsent from './CookieConsent';
 import Analytics from './Analytics';
-import { authDb, cartDb } from '../services/localDb';
+import { authService } from '../services/authService';
+
+const ChatWidget = lazy(() => import('./ChatWidget'));
 
 const navItems: NavItem[] = [
   { label: 'Home', path: '/' },
   { label: 'About Us', path: '/about' },
   { label: 'Services', path: '/services' },
-  { label: 'News', path: '/news' },
+  { label: 'Blog', path: '/blog' },
   { label: 'SNAC Academy', path: '/snac-academy' },
   { label: 'Courses', path: '/store' },
   { label: 'Careers', path: '/careers' },
@@ -32,8 +33,8 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isScrolled, setIsScrolled] = useState(false);
 
   const syncState = () => {
-    setUser(authDb.getCurrentUser());
-    setCartCount(cartDb.getCount());
+    setUser(authService.getCurrentUserSync());
+    setCartCount(JSON.parse(localStorage.getItem('sn_db_cart') || '[]').length);
   };
 
   useEffect(() => {
@@ -53,8 +54,8 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     };
   }, [location.pathname]);
 
-  const handleLogout = () => {
-    authDb.logout();
+  const handleLogout = async () => {
+    await authService.logout();
     syncState();
     navigate('/');
   };
@@ -68,10 +69,10 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       <div className={`fixed top-0 left-0 right-0 z-[60] transition-all duration-300 transform translate-z-0 overflow-visible ${isScrolled ? 'shadow-lg' : 'shadow-sm'}`}>
 
         {/* Top bar */}
-        <div className={`bg-slate-900 text-slate-300 text-[10px] md:text-xs hidden md:flex items-center px-4 border-b border-white/5 overflow-hidden transition-all duration-300 ease-in-out ${isScrolled ? 'h-0 opacity-0 pointer-events-none' : 'h-8 opacity-100'}`}>
+        <div className={`bg-slate-900 text-slate-300 text-lg md:text-xl hidden md:flex items-center px-4 border-b border-white/5 overflow-hidden transition-all duration-300 ease-in-out ${isScrolled ? 'h-0 opacity-0 pointer-events-none' : 'h-14 opacity-100'}`}>
           <div className="container mx-auto flex justify-between items-center whitespace-nowrap">
             <div className="flex space-x-6">
-              <span className="flex items-center gap-2"><Phone size={12} className="text-blue-400" /> +91 7406581456</span>
+              <span className="flex items-center gap-3 font-black text-white"><Phone size={20} className="text-blue-400" /> +91 7406581456 / +91 7406545609</span>
               <span className="flex items-center gap-2"><Mail size={12} className="text-blue-400" /> snco.workspace@gmail.com</span>
             </div>
             <div className="flex space-x-4 items-center">
@@ -155,7 +156,9 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       <div className={`transition-all duration-300 w-full flex-none ${isScrolled ? 'h-14 md:h-16' : 'h-16 md:h-28'}`}></div>
       <main className="flex-grow relative z-0">{children}</main>
       <WhatsAppButton />
-      <ChatWidget />
+      <Suspense fallback={null}>
+        <ChatWidget />
+      </Suspense>
       <Footer />
       <CookieConsent />
       <Analytics />

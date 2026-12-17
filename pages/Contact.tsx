@@ -21,6 +21,11 @@ const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzxOJfHZ5vaOR
 const Contact: React.FC = () => {
   const [formStatus, setFormStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
 
+  const googleMapsApiKey = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '') as string;
+  const mapSrc = googleMapsApiKey
+    ? `https://www.google.com/maps/embed/v1/place?key=${googleMapsApiKey}&q=SN+Associates+and+Co%2C+Electronic+City+Main+Road%2C+Bettadasanapura%2C+Bangalore`
+    : `https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3889.761899146197!2d77.64332997576595!3d12.85869408744634!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bae15cd25555555%3A0x6e2dfeb816e8cae1!2sSN%20Associates%20and%20Co!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin`;
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setFormStatus('submitting');
@@ -58,53 +63,54 @@ const Contact: React.FC = () => {
     } catch (error) {
       console.error("Error submitting form", error);
       setFormStatus('error');
+      setTimeout(() => setFormStatus('idle'), 5000);
     }
   };
 
   return (
-    <div className="bg-slate-50 min-h-screen">
-      <div className="bg-slate-900 text-white py-16">
-        <div className="container mx-auto px-4 text-center">
-          <h1 className="text-4xl font-bold mb-4">Contact Us</h1>
-          <p className="text-slate-300 max-w-2xl mx-auto">
-            Have a question about GST, Company Registration, or Filing? Reach out to us.
+    <div className="bg-slate-50 min-h-screen pt-24 pb-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Header */}
+        <div className="text-center max-w-3xl mx-auto mb-16">
+          <h1 className="text-4xl font-extrabold text-slate-900 sm:text-5xl mb-4">
+            Contact Our Experts
+          </h1>
+          <p className="text-xl text-slate-600">
+            Have questions? Get in touch with our team of professionals for expert advice on tax, legal, and compliance matters.
           </p>
         </div>
-      </div>
 
-      <div className="container mx-auto px-4 py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-          
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start mb-16">
           {/* Contact Info & Map */}
           <div className="space-y-8">
-            <div>
-              <h2 className="text-2xl font-bold text-slate-900 mb-6">Get In Touch</h2>
-              <div className="space-y-6">
+            <div className="bg-white p-8 rounded-2xl shadow-lg border border-slate-100 space-y-6">
+              <h2 className="text-2xl font-bold text-slate-900">Get In Touch</h2>
+              
+              <div className="space-y-4">
                 <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-white rounded-full shadow-sm flex items-center justify-center text-blue-600 shrink-0">
-                    <MapPin size={24} />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-slate-800">Office Address</h3>
-                    <p className="text-slate-600">
-                      #1, 1st Floor, Electronic City Main Road,<br />
-                      Bettadasanapura, Bangalore-560100
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-white rounded-full shadow-sm flex items-center justify-center text-blue-600 shrink-0">
+                  <div className="p-3 bg-blue-50 text-blue-600 rounded-lg">
                     <Phone size={24} />
                   </div>
                   <div>
-                    <h3 className="font-bold text-slate-800">Phone Numbers</h3>
-                    <p className="text-slate-600 font-bold text-lg">+91 7406581456</p>
+                    <h3 className="font-bold text-slate-800">Call Us</h3>
+                    <p className="text-slate-600">+91 7406581456</p>
+                    <p className="text-slate-600">+91 7406545609</p>
+                    <p className="text-slate-600">+91 7338594768</p>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-white rounded-full shadow-sm flex items-center justify-center text-blue-600 shrink-0">
+                  <div className="p-3 bg-blue-50 text-blue-600 rounded-lg">
+                    <MapPin size={24} />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-slate-800">Visit Us</h3>
+                    <p className="text-slate-600">#1, 1st Floor, Electronic City Main Road, Bettadasanapura, Bangalore-560100</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-4">
+                  <div className="p-3 bg-blue-50 text-blue-600 rounded-lg">
                     <Mail size={24} />
                   </div>
                   <div>
@@ -125,7 +131,7 @@ const Contact: React.FC = () => {
                  scrolling="no" 
                  marginHeight={0} 
                  marginWidth={0} 
-                 src="https://maps.google.com/maps?q=SN%20Associates%20and%20Co%2C%20Electronic%20City%20Main%20Road%2C%20Bettadasanapura%2C%20Bangalore&t=&z=15&ie=UTF8&iwloc=&output=embed"
+                 src={mapSrc}
                  title="SN Associates Office Map"
                  aria-label="Map showing office location"
                  className="rounded-lg"

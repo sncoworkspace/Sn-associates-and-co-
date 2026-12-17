@@ -48,7 +48,10 @@ const Checkout: React.FC = () => {
                             const verifyData = await APIClient.post<any>('/api/verify-payment', {
                                 razorpay_order_id: response.razorpay_order_id,
                                 razorpay_payment_id: response.razorpay_payment_id,
-                                razorpay_signature: response.razorpay_signature
+                                razorpay_signature: response.razorpay_signature,
+                                cart_items: cartItems,
+                                user_id: user?.id,
+                                amount: total
                             });
 
                             if (verifyData.status === 'success') {
@@ -102,6 +105,7 @@ const Checkout: React.FC = () => {
     const completeOrder = async (paymentId: string) => {
         try {
             const newOrder = await orderDb.createOrder(user!.id, cartItems, total, paymentId);
+            await authService.refreshUser();
             cartDb.clearCart();
             toast.success("Purchase Complete!");
 

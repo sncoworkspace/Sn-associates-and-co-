@@ -47,6 +47,14 @@ app.use(cors({
 app.use(express.json());
 app.use(cookieParser());
 
+// Normalize path for serverless environment where /api prefix might be stripped by Netlify/serverless-http
+app.use((req, res, next) => {
+    if (!req.url.startsWith('/api') && req.url !== '/') {
+        req.url = '/api' + req.url;
+    }
+    next();
+});
+
 // Initialize Supabase Server Client (Using Service Role for admin overrides)
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -809,9 +817,11 @@ app.get('/api/gdrive/fetch-csv', async (req, res) => {
     }
 });
 
-app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-});
+if (require.main === module) {
+    app.listen(PORT, () => {
+        console.log(`Server running on port ${PORT}`);
+    });
+}
 
 // 10. Bulk Academy Asset Import
 app.post('/api/academy/assets/bulk', async (req, res) => {
@@ -951,3 +961,5 @@ app.delete('/api/forms/enrollments/:id', async (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
+
+module.exports = app;

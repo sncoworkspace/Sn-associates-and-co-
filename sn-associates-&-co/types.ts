@@ -135,6 +135,8 @@ export interface EbookResource {
   category: ResourceCategory;
   status: 'Active' | 'Inactive';
   buttonText: string;
+  price: number;
+  originalPrice: number;
   createdAt: string;
   updatedAt: string;
 }

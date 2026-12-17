@@ -5,6 +5,11 @@ import { Mail, Phone, MapPin, Send, CheckCircle, AlertCircle, Loader2 } from 'lu
 import { formDb } from '../services/localDb';
 import { ADS_ID } from '../components/Analytics';
 
+const googleMapsApiKey = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '') as string;
+const mapSrc = googleMapsApiKey
+  ? `https://www.google.com/maps/embed/v1/place?key=${googleMapsApiKey}&q=SN+Associates+and+Co%2C+Electronic+City+Main+Road%2C+Bettadasanapura%2C+Bangalore`
+  : `https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3889.761899146197!2d77.64332997576595!3d12.85869408744634!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bae15cd25555555%3A0x6e2dfeb816e8cae1!2sSN%20Associates%20and%20Co!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin`;
+
 const Contact: React.FC = () => {
   const [searchParams] = useSearchParams();
   const [formStatus, setFormStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
@@ -93,7 +98,10 @@ const Contact: React.FC = () => {
                   </div>
                   <div>
                     <h3 className="font-bold text-slate-800">Phone Numbers</h3>
-                    <p className="text-slate-600 font-bold text-lg">+91 7406581456</p>
+                    <p className="text-slate-600 font-bold text-lg flex flex-col">
+                      <span>+91 7406581456</span>
+                      <span>+91 7406545609</span>
+                    </p>
                   </div>
                 </div>
 
@@ -118,7 +126,7 @@ const Contact: React.FC = () => {
                 scrolling="no"
                 marginHeight={0}
                 marginWidth={0}
-                src="https://maps.google.com/maps?q=SN%20Associates%20and%20Co%2C%20Electronic%20City%20Main%20Road%2C%20Bettadasanapura%2C%20Bangalore&t=&z=15&ie=UTF8&iwloc=&output=embed"
+                src={mapSrc}
                 title="SN Associates Office Map"
                 aria-label="Map showing office location"
                 className="rounded-lg"

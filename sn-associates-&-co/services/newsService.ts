@@ -23,6 +23,8 @@ const RSS_SOURCES = [
     { url: 'https://timesofindia.indiatimes.com/rssfeeds/1898055.cms', name: 'Times of India Business' }
 ];
 
+const NEWS_TIMEOUT_MS = 4500;
+
 export const newsService = {
     fetchLiveNews: async (): Promise<NewsItem[]> => {
         let allNews: NewsItem[] = [];
@@ -35,8 +37,10 @@ export const newsService = {
 
         const fetchWithFallback = async (sourceUrl: string): Promise<string> => {
             for (const getProxy of proxies) {
+                const controller = new AbortController();
+                const timeoutId = window.setTimeout(() => controller.abort(), NEWS_TIMEOUT_MS);
                 try {
-                    const response = await fetch(getProxy(sourceUrl));
+                    const response = await fetch(getProxy(sourceUrl), { signal: controller.signal });
                     if (!response.ok) continue;
                     
                     // AllOrigins returns it in .contents, corsproxy.io returns directly
@@ -45,6 +49,8 @@ export const newsService = {
                     return typeof data === 'string' ? data : JSON.stringify(data);
                 } catch (e) {
                     console.warn(`Proxy failed for ${sourceUrl}, trying next...`);
+                } finally {
+                    window.clearTimeout(timeoutId);
                 }
             }
             throw new Error(`All proxies failed for ${sourceUrl}`);

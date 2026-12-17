@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { useSearchParams, useNavigate, Link } from 'react-router-dom';
+import { useSearchParams, Link } from 'react-router-dom';
 import { 
   ChevronLeft, 
   User, 
@@ -17,12 +17,11 @@ import {
   GraduationCap
 } from 'lucide-react';
 import { formDb } from '../services/localDb';
+import { APIClient } from '../services/apiClient';
 import { toast } from 'react-hot-toast';
 
 const Enrollment: React.FC = () => {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
   const [step, setStep] = useState<'form' | 'payment' | 'success'>('form');
   
   // Program Details from URL
@@ -37,7 +36,6 @@ const Enrollment: React.FC = () => {
     collegeProfession: '',
   });
 
-  // Razorpay Simulation State
   const [paymentStep, setPaymentStep] = useState<'method' | 'processing' | 'success'>('method');
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -53,25 +51,71 @@ const Enrollment: React.FC = () => {
     setPaymentStep('processing');
     
     try {
-      // Simulate network delay
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      const paymentId = `pay_enroll_${Math.random().toString(36).substr(2, 9)}`;
-      
-      // Save to database
+      if (!(window as any).Razorpay) {
+        throw new Error('Razorpay SDK failed to load. Please refresh and try again.');
+      }
+
+      const order = await APIClient.post<any>('/api/create-order', {
+        amount: programPrice,
+        currency: 'INR',
+        receipt: `enroll_${Date.now()}`
+      });
+
+      const payment = await new Promise<{ paymentId: string }>((resolve, reject) => {
+        const options = {
+          key: import.meta.env.VITE_RAZORPAY_KEY_ID,
+          amount: order.amount,
+          currency: order.currency,
+          name: 'SN Associates & Co',
+          description: `SNAC Academy: ${programName}`,
+          image: '/logo-base.png',
+          order_id: order.id,
+          handler: async (response: any) => {
+            try {
+              const verifyData = await APIClient.post<any>('/api/verify-payment', {
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature
+              });
+
+              if (verifyData.status !== 'success') {
+                reject(new Error('Payment verification failed.'));
+                return;
+              }
+
+              resolve({ paymentId: response.razorpay_payment_id });
+            } catch (error: any) {
+              reject(new Error(error.message || 'Payment verification failed.'));
+            }
+          },
+          prefill: {
+            name: formData.name,
+            email: formData.email,
+            contact: formData.phone
+          },
+          theme: { color: '#1e40af' }
+        };
+
+        const rzp = new (window as any).Razorpay(options);
+        rzp.on('payment.failed', (response: any) => {
+          reject(new Error(response.error?.description || 'Payment failed.'));
+        });
+        rzp.open();
+      });
+
       await formDb.submitEnrollment({
         ...formData,
         program: programName,
         price: programPrice,
         payment_status: 'success',
-        payment_id: paymentId
+        payment_id: payment.paymentId
       });
 
       setPaymentStep('success');
-      setTimeout(() => setStep('success'), 1000);
+      setStep('success');
       toast.success("Enrollment Successful!");
-    } catch (error) {
-      toast.error("Failed to process enrollment. Please try again.");
+    } catch (error: any) {
+      toast.error(error.message || "Failed to process enrollment. Please try again.");
       setPaymentStep('method');
     }
   };

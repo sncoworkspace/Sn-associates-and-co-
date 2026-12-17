@@ -27,3 +27,11 @@ sn-associates-&-co.zip
 scratch/
 db_migrate.cjs
 test_supabase_link.cjs
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Local Netlify folder
+.netlify

@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { Suspense, lazy, useEffect, useState, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
     Monitor, Package, Briefcase, BookOpen, MessageSquare, FileText, Users, ShoppingBag, ShieldAlert, Plus, RefreshCw, Trash2, Calendar, Clock, Lock, Eye, Download, ExternalLink, ChevronDown, Search, Filter, X, Loader2, Star, AlertCircle, PlayCircle, Video, Layout, Settings, CheckCircle, DollarSign, Ban, LogOut, History, GraduationCap, ArrowLeft, Database, Image as ImageIcon, Send, ListPlus, Trash, FileJson, User as UserIcon, Globe, ShieldCheck, FileSpreadsheet, Sparkles
@@ -13,8 +13,8 @@ import { toast } from 'react-hot-toast';
 
 // New Modular Admin Components
 import AdminSidebar from '../components/admin/AdminSidebar';
-import AssetLibrary from '../components/admin/AssetLibrary';
-import AcademyAnalytics from '../components/admin/AcademyAnalytics';
+const AssetLibrary = lazy(() => import('../components/admin/AssetLibrary'));
+const AcademyAnalytics = lazy(() => import('../components/admin/AcademyAnalytics'));
 
 const getDirectDriveLink = (url: string, type: 'image' | 'view' | 'download' = 'view') => {
     if (!url) return '';
@@ -109,13 +109,165 @@ const AdminDashboard: React.FC = () => {
         gdriveUrl: '',
         category: 'Notes',
         status: 'Active',
-        buttonText: 'Download Now'
+        buttonText: 'Download Now',
+        price: 299,
+        originalPrice: 999
     });
 
+    const refreshData = useCallback(async () => {
+        setLoading(true);
+        try {
+            const [
+                allSubmissions, allBookings, allEnrollments, allLogs, 
+                allProducts, allServices, allResources, allOrders, allBlogs, allStats
+            ] = await Promise.all([
+                formDb.getContactSubmissions(),
+                formDb.getBookings(),
+                formDb.getEnrollments(),
+                securityDb.getAllLogs(),
+                productDb.getAll(),
+                servicesDb.getAll(),
+                resourceDb.getAll(),
+                orderDb.getAllOrders(),
+                blogDb.getAll(),
+                orderDb.getStats()
+            ]);
 
+            setSubmissions(allSubmissions);
+            setBookings(allBookings);
+            setEnrollments(allEnrollments);
+            setSecurityLogs(allLogs);
+            setProducts(allProducts);
+            setServices(allServices);
+            setResources(allResources);
+            setOrders(allOrders);
+            setBlogs(allBlogs);
+            setStats(allStats);
+        } catch (err) {
+            console.error("Sync Error:", err);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    const handleCsvFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        setCurrentCsvFilename(file.name);
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            const text = event.target?.result as string;
+            const rows = text.split('\n').filter(row => row.trim());
+            if (rows.length < 2) {
+                toast.error("CSV must have a header row and data.");
+                return;
+            }
+
+            const headers = rows[0].split(',').map(h => h.trim().toLowerCase());
+            const data = rows.slice(1).map(row => {
+                const values = row.split(',').map(v => v.trim());
+                const item: any = {};
+                headers.forEach((header, i) => {
+                    const val = values[i];
+                    if (header.includes('title')) item.title = val;
+                    else if (header.includes('desc')) item.description = val;
+                    else if (header.includes('image')) item.imageUrl = val;
+                    else if (header.includes('drive')) item.gdriveUrl = val;
+                    else if (header.includes('category')) item.category = val;
+                    else if (header.includes('price')) item.price = Number(val) || 299;
+                    else if (header.includes('original')) item.originalPrice = Number(val) || 999;
+                });
+                return item;
+            });
+
+            setBulkResources(data);
+            toast.success(`Imported ${data.length} resources. Click Publish to save.`);
+        };
+        reader.readAsText(file);
+    };
+
+    const handleFetchCsvFromUrl = async () => {
+        if (!csvUrl) return;
+        setIsFetchingMetadata(true);
+        try {
+            const response = await fetch(`/api/gdrive/fetch-csv?url=${encodeURIComponent(csvUrl)}`);
+            if (!response.ok) throw new Error("Failed to fetch CSV");
+            const text = await response.text();
+            // Reuse CSV parsing logic
+            const rows = text.split('\n').filter(row => row.trim());
+            if (rows.length < 2) throw new Error("Invalid CSV content");
+            
+            const headers = rows[0].split(',').map(h => h.trim().toLowerCase());
+            const data = rows.slice(1).map(row => {
+                const values = row.split(',').map(v => v.trim());
+                const item: any = {};
+                headers.forEach((header, i) => {
+                    const val = values[i];
+                    if (header.includes('title')) item.title = val;
+                    else if (header.includes('desc')) item.description = val;
+                    else if (header.includes('image')) item.imageUrl = val;
+                    else if (header.includes('drive')) item.gdriveUrl = val;
+                    else if (header.includes('category')) item.category = val;
+                    else if (header.includes('price')) item.price = Number(val) || 299;
+                    else if (header.includes('original')) item.originalPrice = Number(val) || 999;
+                });
+                return item;
+            });
+            setBulkResources(data);
+            toast.success(`Fetched ${data.length} resources from URL`);
+        } catch (err: any) {
+            toast.error(err.message);
+        } finally {
+            setIsFetchingMetadata(false);
+        }
+    };
+
+    const handleFetchMetadataForAll = async () => {
+        if (bulkResources.length === 0) return;
+        setIsFetchingMetadata(true);
+        try {
+            const updated = await Promise.all(bulkResources.map(async (res) => {
+                if (!res.gdriveUrl || res.title) return res; // Skip if already has title
+                try {
+                    const resp = await fetch(`/api/gdrive/metadata?url=${encodeURIComponent(res.gdriveUrl)}`);
+                    if (resp.ok) {
+                        const meta = await resp.json();
+                        return { ...res, title: meta.title || res.title, description: meta.description || res.description };
+                    }
+                } catch (e) {}
+                return res;
+            }));
+            setBulkResources(updated);
+            toast.success("Metadata sync completed");
+        } finally {
+            setIsFetchingMetadata(false);
+        }
+    };
+
+    const handleAutoFetchActiveResource = async () => {
+        if (!newResource.gdriveUrl) return;
+        setIsFetchingMetadata(true);
+        try {
+            const resp = await fetch(`/api/gdrive/metadata?url=${encodeURIComponent(newResource.gdriveUrl)}`);
+            if (!resp.ok) throw new Error("Failed to fetch metadata");
+            const meta = await resp.json();
+            setNewResource({
+                ...newResource,
+                title: meta.title || newResource.title,
+                description: meta.description || newResource.description
+            });
+            toast.success("Metadata fetched from Drive");
+        } catch (err: any) {
+            toast.error(err.message);
+        } finally {
+            setIsFetchingMetadata(false);
+        }
+    };
 
     const handleBulkSubmit = async () => {
         if (bulkResources.length === 0) return;
+        
         setIsSubmitting(true);
         try {
             const payload = bulkResources.map(item => ({
@@ -125,7 +277,9 @@ const AdminDashboard: React.FC = () => {
                 gdrive_url: item.gdriveUrl,
                 category: item.category,
                 status: item.status || 'Active',
-                button_text: item.buttonText || 'Download Now'
+                button_text: item.buttonText || 'Download Now',
+                price: item.price || 299,
+                original_price: item.originalPrice || 999
             }));
 
             const response = await fetch('/api/resources/bulk-upload', {
@@ -144,191 +298,14 @@ const AdminDashboard: React.FC = () => {
             setShowResourceModal(false);
             setBulkResources([]);
             setCurrentCsvFilename('');
-            refreshData();
-        } catch (error: any) {
-            console.error("Bulk Import Error:", error);
-            toast.error(error.message || "Failed to publish resources. Check RLS policies.");
+                        refreshData();
+        } catch (err: any) {
+            console.error("Bulk Upload Error:", err);
+            toast.error(err.message || "Failed to upload resources");
         } finally {
             setIsSubmitting(false);
         }
     };
-
-    const processCsvText = (text: string, filename: string) => {
-        const lines = text.split(/\r?\n/);
-        if (lines.length < 2) {
-            toast.error("CSV must have a header row and data.");
-            return;
-        }
-
-        const parseCSVLine = (line: string) => {
-            const result = [];
-            let cell = '';
-            let inQuotes = false;
-            for (let i = 0; i < line.length; i++) {
-                const char = line[i];
-                if (char === '"') {
-                    inQuotes = !inQuotes;
-                } else if (char === ',' && !inQuotes) {
-                    result.push(cell.trim());
-                    cell = '';
-                } else {
-                    cell += char;
-                }
-            }
-            result.push(cell.trim());
-            return result;
-        };
-
-        const headers = parseCSVLine(lines[0]).map(h => h.toLowerCase());
-        const parsedItems: any[] = [];
-
-        for (let i = 1; i < lines.length; i++) {
-            if (!lines[i].trim()) continue;
-            const values = parseCSVLine(lines[i]);
-            const item: any = {
-                status: 'Active',
-                buttonText: 'Download Now'
-            };
-
-            headers.forEach((header, index) => {
-                const val = values[index] || '';
-                if (header.includes('title')) item.title = val;
-                else if (header.includes('category')) item.category = val;
-                else if (header.includes('image') || header.includes('img')) {
-                    if (!header.includes('drive')) item.imageUrl = val;
-                }
-                else if (header.includes('desc')) item.description = val;
-                else if (header.includes('drive') || header.includes('link') || header.includes('url')) {
-                    item.gdriveUrl = val;
-                }
-            });
-
-            if (item.title || item.gdriveUrl) parsedItems.push(item);
-        }
-
-        if (parsedItems.length > 0) {
-            setBulkResources(prev => [...prev, ...parsedItems]);
-            setCurrentCsvFilename(filename);
-            toast.success(`Staged ${parsedItems.length} items from CSV`);
-        } else {
-            toast.error("No valid resources found in CSV.");
-        }
-    };
-
-    const handleFetchCsvFromUrl = async () => {
-        if (!csvUrl) {
-            toast.error("Please provide a Google Drive CSV link");
-            return;
-        }
-        setIsSubmitting(true);
-        try {
-            const response = await fetch(`/api/gdrive/fetch-csv?url=${encodeURIComponent(csvUrl)}`);
-            if (!response.ok) throw new Error("Failed to fetch CSV from URL");
-            const text = await response.text();
-            processCsvText(text, "GDrive Remote Import");
-            setCsvUrl('');
-        } catch (error: any) {
-            console.error("CSV Fetch Error:", error);
-            toast.error(error.message || "Failed to fetch CSV from URL. ensure the file is shared properly.");
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
-
-    const fetchGdriveMetadata = async (url: string) => {
-        try {
-            const response = await fetch(`/api/gdrive/metadata?url=${encodeURIComponent(url)}`);
-            if (!response.ok) return null;
-            return await response.json();
-        } catch (error) {
-            return null;
-        }
-    };
-
-    const handleAutoFetchActiveResource = async () => {
-        if (!newResource.gdriveUrl) {
-            toast.error("Please provide a Google Drive URL first");
-            return;
-        }
-        setIsFetchingMetadata(true);
-        const data = await fetchGdriveMetadata(newResource.gdriveUrl);
-        if (data) {
-            setNewResource((prev: any) => ({
-                ...prev,
-                title: prev.title || data.title,
-                description: prev.description || data.description
-            }));
-            toast.success("Metadata fetched successfully!");
-        } else {
-            toast.error("Failed to fetch metadata. check link permissions.");
-        }
-        setIsFetchingMetadata(false);
-    };
-
-    const handleFetchMetadataForAll = async () => {
-        setIsFetchingMetadata(true);
-        let count = 0;
-        const updatedResources = await Promise.all(bulkResources.map(async (res) => {
-            if ((!res.title || !res.description) && res.gdriveUrl) {
-                const data = await fetchGdriveMetadata(res.gdriveUrl);
-                if (data) {
-                    count++;
-                    return { ...res, title: res.title || data.title, description: res.description || data.description };
-                }
-            }
-            return res;
-        }));
-        setBulkResources(updatedResources);
-        toast.success(`Metadata fetched for ${count} items`);
-        setIsFetchingMetadata(false);
-    };
-
-    const handleCsvFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-
-        const reader = new FileReader();
-        reader.onload = (event) => {
-            const text = event.target?.result as string;
-            processCsvText(text, file.name);
-        };
-        reader.readAsText(file);
-        e.target.value = '';
-    };
-
-    const refreshData = useCallback(async () => {
-        setLoading(true);
-        try {
-            const [allUsers, allOrders, allStats, allBlogs, allSubmissions, allBookings, allEnrollments, allLogs, allProducts, allServices, allResources] = await Promise.all([
-                authDb.getAllUsers(),
-                orderDb.getAllOrders(),
-                orderDb.getStats(),
-                blogDb.getAll(),
-                formDb.getContactSubmissions(),
-                formDb.getBookings(),
-                formDb.getEnrollments(),
-                securityDb.getAllLogs(),
-                productDb.getAll(),
-                servicesDb.getAll(),
-                resourceDb.getAll()
-            ]);
-            setUsers(allUsers);
-            setOrders(allOrders);
-            setStats(allStats);
-            setBlogs(allBlogs);
-            setSubmissions(allSubmissions);
-            setBookings(allBookings);
-            setEnrollments(allEnrollments);
-            setSecurityLogs(allLogs);
-            setProducts(allProducts);
-            setServices(allServices);
-            setResources(allResources);
-        } catch (err) {
-            console.error("Sync Error:", err);
-        } finally {
-            setLoading(false);
-        }
-    }, []);
 
     const checkAuth = useCallback(async () => {
         setIsCheckingAuth(true);
@@ -358,13 +335,13 @@ const AdminDashboard: React.FC = () => {
         navigate('/login');
     };
 
-    // Helper to update features list
-    const addFeature = () => setNewProduct({ ...newProduct, features: [...newProduct.features, ''] });
+        const addFeature = () => setNewProduct({ ...newProduct, features: [...newProduct.features, ''] });
     const updateFeature = (idx: number, val: string) => {
         const f = [...newProduct.features];
         f[idx] = val;
         setNewProduct({ ...newProduct, features: f });
     };
+
     const removeFeature = (idx: number) => {
         const f = newProduct.features.filter((_, i) => i !== idx);
         setNewProduct({ ...newProduct, features: f });
@@ -632,7 +609,8 @@ const AdminDashboard: React.FC = () => {
             setEditingResource(null);
             setNewResource({
                 title: '', description: '', imageUrl: '', gdriveUrl: '',
-                category: 'Notes', status: 'Active', buttonText: 'Download Now'
+                category: 'Notes', status: 'Active', buttonText: 'Download Now',
+                price: 299, originalPrice: 999
             });
             refreshData();
         } catch (error: any) {
@@ -696,7 +674,7 @@ const AdminDashboard: React.FC = () => {
     const filteredResources = resources.filter(resource => {
         const matchesQuery = !normalizedResourceQuery || [resource.title, resource.category, resource.description]
             .filter(Boolean)
-            .some(value => value.toLowerCase().includes(normalizedResourceQuery));
+            .some(value => String(value).toLowerCase().includes(normalizedResourceQuery));
         const matchesStatus = resourceStatusFilter === 'all' || resource.status === resourceStatusFilter;
 
         return matchesQuery && matchesStatus;
@@ -766,9 +744,11 @@ const AdminDashboard: React.FC = () => {
 
                 <div className="flex-1 overflow-y-auto p-4 md:p-10 animate-fadeIn custom-scrollbar">
                     <div className="max-w-[1600px] mx-auto w-full">
-                    {activeTab === 'academy-library' && <AssetLibrary hideHeader={false} />}
-                    {activeTab === 'internships' && <AssetLibrary typeFilter="internship" hideHeader={false} />}
-                    {activeTab === 'academy-analytics' && <AcademyAnalytics />}
+                    <Suspense fallback={<div className="p-10 text-sm font-bold text-slate-400">Loading admin module...</div>}>
+                        {activeTab === 'academy-library' && <AssetLibrary hideHeader={false} />}
+                        {activeTab === 'internships' && <AssetLibrary typeFilter="internship" hideHeader={false} />}
+                        {activeTab === 'academy-analytics' && <AcademyAnalytics />}
+                    </Suspense>
                     {activeTab === 'dashboard' && (
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
                             <div className="bg-white p-8 rounded-[2.5rem] shadow-sm border border-slate-200 relative overflow-hidden group hover:shadow-xl hover:shadow-emerald-500/5 transition-all duration-500">
@@ -1567,7 +1547,8 @@ const AdminDashboard: React.FC = () => {
                                         setEditingResource(null);
                                         setNewResource({
                                             title: '', description: '', imageUrl: '', gdriveUrl: '',
-                                            category: 'Notes', status: 'Active', buttonText: 'Download Now'
+                                            category: 'Notes', status: 'Active', buttonText: 'Download Now',
+                                            price: 299, originalPrice: 999
                                         });
                                         setShowResourceModal(true);
                                     }} className="bg-slate-950 text-white px-8 py-4 rounded-2xl flex items-center gap-3 text-sm font-bold hover:bg-blue-600 hover:shadow-xl hover:shadow-blue-500/20 transition-all active:scale-95 shadow-lg shadow-slate-950/10">
@@ -1630,6 +1611,10 @@ const AdminDashboard: React.FC = () => {
                                                 <div className="flex flex-col">
                                                     <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Added On</span>
                                                     <span className="text-xs font-black text-slate-950">{new Date(r.createdAt).toLocaleDateString()}</span>
+                                                </div>
+                                                <div className="flex flex-col text-right">
+                                                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Amount</span>
+                                                    <span className="text-xs font-black text-blue-600">₹{r.price || 299}</span>
                                                 </div>
                                                 <div className="flex items-center gap-2">
                                                     <button
@@ -2543,6 +2528,14 @@ const AdminDashboard: React.FC = () => {
                                         <div className="space-y-3">
                                             <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-2">Button Text</label>
                                             <input value={newResource.buttonText} onChange={e => setNewResource({ ...newResource, buttonText: e.target.value })} className="w-full p-5 bg-slate-50 border-2 border-slate-100 rounded-2xl outline-none focus:border-blue-600 focus:bg-white transition-all text-slate-900 font-bold" placeholder="Download Now" />
+                                        </div>
+                                        <div className="space-y-3">
+                                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-2">Selling Price (₹)</label>
+                                            <input type="number" value={newResource.price || 0} onChange={e => setNewResource({ ...newResource, price: Number(e.target.value) || 0 })} className="w-full p-5 bg-slate-50 border-2 border-slate-100 rounded-2xl outline-none focus:border-blue-600 focus:bg-white transition-all text-slate-900 font-bold" placeholder="299" />
+                                        </div>
+                                        <div className="space-y-3">
+                                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-2">Original Price (₹)</label>
+                                            <input type="number" value={newResource.originalPrice || 0} onChange={e => setNewResource({ ...newResource, originalPrice: Number(e.target.value) || 0 })} className="w-full p-5 bg-slate-50 border-2 border-slate-100 rounded-2xl outline-none focus:border-blue-600 focus:bg-white transition-all text-slate-900 font-bold" placeholder="999" />
                                         </div>
                                     </div>
 

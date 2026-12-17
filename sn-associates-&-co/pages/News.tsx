@@ -1,17 +1,17 @@
 
 import React, { useState, useEffect } from 'react';
-import { GoogleGenAI } from "@google/genai";
 import { Loader2, RefreshCw, Calendar, ExternalLink, AlertCircle, FileText, TrendingUp, Building2, Scale, User, MessageSquare, Send, CheckCircle, Sparkles, Bot } from 'lucide-react';
 import { newsService, NewsItem } from '../services/newsService';
+import { blogDb } from '../services/localDb';
+import { Blog } from '../types';
 
 const CACHE_KEY = 'sn_news_cache';
 const CACHE_TIMESTAMP_KEY = 'sn_news_timestamp';
 const CACHE_VERSION_KEY = 'sn_news_version';
 const CACHE_VERSION = '2.1'; // Bumped version for new service
-const REFRESH_INTERVAL = 15 * 60 * 1000; // Reduced to 15 minutes for fuller live updates
+const REFRESH_INTERVAL = 15 * 60 * 1000;
 
 const BLOG_STORAGE_KEY = 'sn_blog_storage';
-const BLOG_DATE_KEY = 'sn-associates-blog-date';
 
 interface BlogPost {
   id: string;
@@ -21,6 +21,8 @@ interface BlogPost {
   image: string;
   excerpt: string;
   author: string;
+  content?: string;
+  link?: string;
 }
 
 const INITIAL_BLOG_POSTS: BlogPost[] = [
@@ -51,12 +53,12 @@ const News: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [blogLoading, setBlogLoading] = useState(false);
+  const [selectedPost, setSelectedPost] = useState<BlogPost | null>(null);
   const [aiAnswer, setAiAnswer] = useState<string | null>(null);
   const [commentStatus, setCommentStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [fetchSource, setFetchSource] = useState<'live' | 'cache' | null>(null);
 
   const fetchNews = async (forceRefresh = false) => {
-    setLoading(true);
     setError(null);
 
     const cachedData = localStorage.getItem(CACHE_KEY);
@@ -66,14 +68,17 @@ const News: React.FC = () => {
     if (!forceRefresh && cachedData && cachedTimestamp && cachedVersion === CACHE_VERSION) {
       const now = Date.now();
       const timestamp = parseInt(cachedTimestamp, 10);
+      setFinancialNews(JSON.parse(cachedData));
+      setLastUpdated(new Date(timestamp));
+      setFetchSource('cache');
+      setLoading(false);
+
       if (now - timestamp < REFRESH_INTERVAL) {
-        setFinancialNews(JSON.parse(cachedData));
-        setLastUpdated(new Date(timestamp));
-        setFetchSource('cache');
-        setLoading(false);
         return;
       }
     }
+
+    setLoading(true);
 
     try {
       const news = await newsService.getLatestFinancialNews();
@@ -91,65 +96,47 @@ const News: React.FC = () => {
       setLastUpdated(new Date(now));
       setFetchSource('live');
     } catch (err: any) {
-      console.error("News fetch failed:", err);
       setError("Unable to fetch live news. Please try again later.");
-      // If cache exists, fallback to it even if expired
       if (cachedData) {
         setFinancialNews(JSON.parse(cachedData));
-        setFetchSource('cache'); // Technically stale cache
+        setFetchSource('cache');
       }
     } finally {
       setLoading(false);
     }
   };
 
-  const generateDailyBlogs = async () => {
-    setBlogLoading(true);
+  const fetchBlogs = async () => {
     const storedBlogs = localStorage.getItem(BLOG_STORAGE_KEY);
-    let currentPosts: BlogPost[] = storedBlogs ? JSON.parse(storedBlogs) : INITIAL_BLOG_POSTS;
-    const lastGenDate = localStorage.getItem(BLOG_DATE_KEY);
-    const today = new Date().toLocaleDateString('en-CA');
-
-    if (lastGenDate === today) {
-      setPosts(currentPosts);
-      setBlogLoading(false);
-      return;
+    if (storedBlogs) {
+      setPosts(JSON.parse(storedBlogs));
+    } else {
+      setPosts(INITIAL_BLOG_POSTS);
     }
 
-    const apiKey = import.meta.env.VITE_GEMINI_API_KEY || process.env.API_KEY;
-    if (!apiKey || apiKey === 'PLACEHOLDER_API_KEY') {
-      setPosts(currentPosts);
-      setBlogLoading(false);
-      return;
-    }
-
-    const ai = new GoogleGenAI({ apiKey });
-    const prompt = `
-          As a tax expert, generate 2 blog summaries for today's Indian business environment. 
-          Return STRICT JSON format: [{"title": "...", "category": "...", "excerpt": "...", "author": "..."}]
-        `;
-
+    setBlogLoading(true);
     try {
-      const response = await ai.models.generateContent({
-        model: 'gemini-1.5-flash',
-        contents: prompt,
-        config: { responseMimeType: 'application/json' }
-      });
-
-      const newArticles = JSON.parse(response.text.replace(/```json/gi, '').replace(/```/g, ''));
-      const newPosts: BlogPost[] = newArticles.map((article: any, index: number) => ({
-        id: `ai-${today}-${index}`,
-        ...article,
-        date: new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
-        image: `https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&q=80&w=800`
+      const adminBlogs = await blogDb.getAll();
+      const mappedPosts = (adminBlogs as Blog[]).map((blog) => ({
+        id: blog.id,
+        title: blog.title,
+        date: blog.date,
+        category: blog.category,
+        image: blog.image,
+        excerpt: blog.excerpt,
+        author: blog.author,
+        content: blog.content,
+        link: blog.link
       }));
 
-      const updatedPosts = [...newPosts, ...currentPosts].slice(0, 10);
-      localStorage.setItem(BLOG_STORAGE_KEY, JSON.stringify(updatedPosts));
-      localStorage.setItem(BLOG_DATE_KEY, today);
-      setPosts(updatedPosts);
+      if (mappedPosts.length > 0) {
+        localStorage.setItem(BLOG_STORAGE_KEY, JSON.stringify(mappedPosts));
+        setPosts(mappedPosts);
+      }
     } catch (e) {
-      setPosts(currentPosts);
+      if (!storedBlogs) {
+        setPosts(INITIAL_BLOG_POSTS);
+      }
     } finally {
       setBlogLoading(false);
     }
@@ -157,7 +144,7 @@ const News: React.FC = () => {
 
   useEffect(() => {
     fetchNews();
-    generateDailyBlogs();
+    fetchBlogs();
   }, []);
 
   const handleAiInquiry = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -176,6 +163,7 @@ const News: React.FC = () => {
         throw new Error("API Key missing. Please check configuration.");
       }
 
+      const { GoogleGenAI } = await import('@google/genai');
       const ai = new GoogleGenAI({ apiKey });
       const systemInstruction = `You are an expert tax and compliance consultant at SN Associates & Co. 
       Answer the user's question concisely based on the latest Indian regulatory news. 
@@ -203,11 +191,43 @@ const News: React.FC = () => {
     <div className="bg-slate-50 min-h-screen">
       <div className="bg-slate-900 text-white py-10">
         <div className="container mx-auto px-4">
-          <h1 className="text-2xl font-bold tracking-tight text-white">Live Financial & Regulatory News</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-white">News, Blogs & Regulatory Articles</h1>
+          <p className="text-slate-400 text-sm mt-2 max-w-2xl">Daily articles added from Admin appear here for SEO, while live financial news stays cached for fast loading.</p>
         </div>
       </div>
 
       <div className="container mx-auto px-4 py-8">
+        <section className="mb-10">
+          <div className="flex items-end justify-between gap-4 mb-6">
+            <div>
+              <h2 className="text-2xl font-black text-slate-900 tracking-tight">Latest Articles</h2>
+              <p className="text-sm text-slate-500 mt-1">Publish daily tax, GST, ITR, audit, and legal articles from the Admin blog screen.</p>
+            </div>
+            {blogLoading && <Loader2 size={18} className="text-blue-600 animate-spin shrink-0" />}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            {posts.map(post => (
+              <article key={post.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl transition-all">
+                <div className="h-44 bg-slate-100 overflow-hidden">
+                  <img src={post.image} alt={post.title} className="w-full h-full object-cover" loading="lazy" />
+                </div>
+                <div className="p-6">
+                  <div className="flex items-center justify-between gap-3 mb-3">
+                    <span className="text-[10px] font-black text-blue-700 bg-blue-50 px-3 py-1 rounded-full uppercase tracking-widest">{post.category}</span>
+                    <span className="text-[10px] text-slate-400 font-bold">{post.date}</span>
+                  </div>
+                  <h3 className="text-lg font-black text-slate-900 leading-tight mb-3">{post.title}</h3>
+                  <p className="text-sm text-slate-600 leading-relaxed mb-5 line-clamp-3">{post.excerpt}</p>
+                  <button onClick={() => setSelectedPost(post)} className="text-xs font-black text-blue-600 uppercase tracking-widest hover:text-blue-800">
+                    Read Article
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
         <div className="flex flex-col lg:flex-row gap-8">
           <div className="lg:w-[70%]">
             <div className="flex justify-between items-center mb-6">
@@ -268,15 +288,15 @@ const News: React.FC = () => {
 
           <div className="lg:w-[30%] space-y-6">
             <div className="bg-slate-900 text-white p-6 rounded-2xl shadow-xl">
-              <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><Sparkles size={20} className="text-blue-400" /> Daily Briefing</h3>
-              <p className="text-slate-400 text-sm leading-relaxed mb-6">Expert summaries generated specifically for your business compliance profile.</p>
+              <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><Sparkles size={20} className="text-blue-400" /> Admin Articles</h3>
+              <p className="text-slate-400 text-sm leading-relaxed mb-6">The latest SEO-friendly posts published from your admin dashboard.</p>
               <div className="space-y-4">
                 {posts.slice(0, 3).map(post => (
-                  <div key={post.id} className="group cursor-pointer">
+                  <button key={post.id} onClick={() => setSelectedPost(post)} className="group cursor-pointer block w-full text-left">
                     <div className="text-[10px] font-bold text-blue-400 uppercase mb-1">{post.category}</div>
                     <h4 className="font-bold text-sm leading-tight group-hover:text-blue-300 transition line-clamp-2">{post.title}</h4>
                     <div className="h-[1px] w-full bg-slate-800 mt-3"></div>
-                  </div>
+                  </button>
                 ))}
               </div>
             </div>
@@ -306,6 +326,36 @@ const News: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {selectedPost && (
+        <div className="fixed inset-0 z-[120] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setSelectedPost(null)}>
+          <article className="bg-white w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <img src={selectedPost.image} alt={selectedPost.title} className="w-full h-64 object-cover" />
+            <div className="p-8 md:p-10">
+              <div className="flex flex-wrap items-center gap-3 mb-5">
+                <span className="text-[10px] font-black text-blue-700 bg-blue-50 px-3 py-1 rounded-full uppercase tracking-widest">{selectedPost.category}</span>
+                <span className="text-xs text-slate-400 font-bold">{selectedPost.date}</span>
+                <span className="text-xs text-slate-400 font-bold">By {selectedPost.author}</span>
+              </div>
+              <h2 className="text-3xl font-black text-slate-950 leading-tight mb-5">{selectedPost.title}</h2>
+              <p className="text-slate-600 leading-relaxed mb-6">{selectedPost.excerpt}</p>
+              {selectedPost.content && (
+                <div className="prose max-w-none text-slate-700 whitespace-pre-wrap leading-relaxed mb-8">
+                  {selectedPost.content}
+                </div>
+              )}
+              {selectedPost.link && (
+                <a href={selectedPost.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-black text-blue-600 uppercase tracking-widest">
+                  External Reference <ExternalLink size={14} />
+                </a>
+              )}
+              <button onClick={() => setSelectedPost(null)} className="mt-8 w-full bg-slate-900 text-white font-bold py-4 rounded-2xl hover:bg-blue-600 transition">
+                Close Article
+              </button>
+            </div>
+          </article>
+        </div>
+      )}
     </div>
   );
 };

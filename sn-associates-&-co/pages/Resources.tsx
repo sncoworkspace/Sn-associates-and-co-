@@ -1,7 +1,9 @@
-
 import React, { useState, useEffect } from 'react';
-import { BookOpen, Download, Search, Filter, Loader2, ExternalLink, FileText, Video, ClipboardList, Info } from 'lucide-react';
-import { resourceDb, authDb } from '../services/localDb';
+import { useNavigate } from 'react-router-dom';
+import { BookOpen, Download, Search, Filter, Loader2, ExternalLink, FileText, Video, ClipboardList, Info, ShoppingBag } from 'lucide-react';
+import { resourceDb, authDb, cartDb } from '../services/localDb';
+import { authService } from '../services/authService';
+import { APIClient } from '../services/apiClient';
 import { toast } from 'react-hot-toast';
 import type { EbookResource, ResourceCategory } from '../types';
 
@@ -17,25 +19,60 @@ const getDirectDriveLink = (url: string, type: 'image' | 'view' | 'download' = '
 };
 
 const Resources: React.FC = () => {
+    const navigate = useNavigate();
     const [resources, setResources] = useState<EbookResource[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedCategory, setSelectedCategory] = useState<ResourceCategory | 'All'>('All');
     const [processingId, setProcessingId] = useState<string | null>(null);
+    const [cartItems, setCartItems] = useState<any[]>([]);
+
+    useEffect(() => {
+        setCartItems(cartDb.getCart());
+        const syncCart = () => setCartItems(cartDb.getCart());
+        window.addEventListener('cart-updated', syncCart);
+        return () => window.removeEventListener('cart-updated', syncCart);
+    }, []);
+
+    const isInCart = (id: string) => cartItems.some(item => item.id === id);
+    const isPurchased = (id: string) => {
+        const user = authDb.getCurrentUser();
+        return user?.purchasedCourses?.includes(id);
+    };
+
+    const handleAddToCart = (resource: EbookResource) => {
+        const product = {
+            id: resource.id,
+            title: resource.title,
+            type: 'ebook' as any,
+            price: resource.price || 299,
+            originalPrice: resource.originalPrice || 999,
+            image: resource.imageUrl,
+            description: resource.description,
+            features: ['Full PDF Access', 'Lifetime Updates', 'Expert Support'],
+            rating: 4.8,
+            students: Math.floor(Math.random() * 1000) + 500,
+            author: "SN Associates Expert Team",
+            updatedDate: new Date().toLocaleDateString(),
+            language: "English",
+            driveLink: resource.gdriveUrl,
+            content: [{ title: "Resource Content", items: ["Complete Guide"] }]
+        };
+        cartDb.addToCart(product);
+        toast.success("Added to cart!");
+    };
 
     const handleBuyResource = async (resource: EbookResource) => {
         try {
             setProcessingId(resource.id);
             const user = authDb.getCurrentUser();
-            const API_URL = import.meta.env.VITE_API_URL || '';
-            const amount = 299;
+            const amount = resource.price || 299;
 
-            const response = await fetch(`${API_URL}/api/create-order`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ amount, currency: 'INR', receipt: `resource_${resource.id}` })
+            const order = await APIClient.post<any>('/api/create-order', {
+                amount,
+                currency: 'INR',
+                receipt: `r_${resource.id.substring(0, 30)}`
             });
-            const order = await response.json();
 
             if (!order.id) throw new Error('Failed to create order');
 
@@ -49,20 +86,25 @@ const Resources: React.FC = () => {
                 order_id: order.id,
                 handler: async function (response: any) {
                     try {
-                        const verifyRes = await fetch(`${API_URL}/api/verify-payment`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                razorpay_order_id: response.razorpay_order_id,
-                                razorpay_payment_id: response.razorpay_payment_id,
-                                razorpay_signature: response.razorpay_signature
-                            })
+                        const verifyData = await APIClient.post<any>('/api/verify-payment', {
+                            razorpay_order_id: response.razorpay_order_id,
+                            razorpay_payment_id: response.razorpay_payment_id,
+                            razorpay_signature: response.razorpay_signature,
+                            receipt: `r_${resource.id.substring(0, 30)}`,
+                            is_resource: true,
+                            resource_id: resource.id,
+                            user_id: user?.id,
+                            amount: amount
                         });
-                        const verifyData = await verifyRes.json();
 
                         if (verifyData.status === 'success') {
-                            toast.success("Payment Successful! Downloading...");
-                            window.open(getDirectDriveLink(resource.gdriveUrl, 'download'), '_blank');
+                            await authService.refreshUser();
+                            toast.success("Payment Successful! Access Granted.");
+                            
+                            // Immediately open download if it's a direct buy
+                            if (resource.gdriveUrl) {
+                                window.open(getDirectDriveLink(resource.gdriveUrl, 'download'), '_blank');
+                            }
                         } else {
                             toast.error('Payment verification failed');
                         }
@@ -219,28 +261,53 @@ const Resources: React.FC = () => {
 
                                 {/* Content */}
                                 <div className="p-8 flex flex-col flex-1">
-                                    <h3 className="text-xl font-black text-slate-950 mb-3 leading-tight group-hover:text-blue-600 transition-colors line-clamp-2">
-                                        {resource.title}
-                                    </h3>
+                                    <div className="flex justify-between items-start mb-3">
+                                        <h3 className="text-xl font-black text-slate-950 leading-tight group-hover:text-blue-600 transition-colors line-clamp-2 pr-4">
+                                            {resource.title}
+                                        </h3>
+                                        <div className="flex flex-col items-end shrink-0">
+                                            <span className="text-xl font-black text-blue-600">₹{resource.price || 299}</span>
+                                            {(resource.originalPrice || 999) > (resource.price || 299) && (
+                                                <span className="text-[10px] text-slate-400 line-through font-bold">₹{resource.originalPrice || 999}</span>
+                                            )}
+                                        </div>
+                                    </div>
                                     <p className="text-slate-500 text-sm font-medium leading-relaxed mb-8 line-clamp-3">
                                         {resource.description}
                                     </p>
 
-                                    <div className="mt-auto pt-8 border-t border-slate-50 flex items-center justify-between">
-                                        <div className="flex flex-col">
-                                            <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-1">Access Method</span>
-                                            <span className="text-xs font-black text-slate-950 flex items-center gap-1.5">
-                                                <ExternalLink size={12} className="text-blue-500" /> Secure Link
-                                            </span>
-                                        </div>
-                                        <button
-                                            onClick={() => handleBuyResource(resource)}
-                                            disabled={processingId === resource.id}
-                                            className="inline-flex items-center gap-2 bg-slate-950 text-white px-6 py-3.5 rounded-2xl text-xs font-black uppercase tracking-widest hover:bg-blue-600 hover:shadow-xl hover:shadow-blue-500/20 transition-all active:scale-95 group/btn disabled:opacity-70"
-                                        >
-                                            {processingId === resource.id ? <Loader2 className="animate-spin" size={16} /> : (resource.buttonText || 'Buy for ₹299')}
-                                            {processingId !== resource.id && <Download size={16} className="group-hover/btn:translate-y-0.5 transition-transform" />}
-                                        </button>
+                                    <div className="mt-auto pt-8 border-t border-slate-50 flex flex-col gap-3">
+                                        {isPurchased(resource.id) ? (
+                                            <button
+                                                onClick={() => window.open(getDirectDriveLink(resource.gdriveUrl, 'download'), '_blank')}
+                                                className="w-full inline-flex items-center justify-center gap-2 bg-green-600 text-white px-6 py-4 rounded-2xl text-xs font-black uppercase tracking-widest hover:bg-green-700 transition-all active:scale-95"
+                                            >
+                                                <Download size={18} /> Download Now
+                                            </button>
+                                        ) : (
+                                            <div className="grid grid-cols-1 gap-3">
+                                                <button
+                                                    onClick={() => handleBuyResource(resource)}
+                                                    disabled={processingId === resource.id}
+                                                    className="w-full inline-flex items-center justify-center gap-2 bg-slate-950 text-white px-6 py-4 rounded-2xl text-xs font-black uppercase tracking-widest hover:bg-blue-600 hover:shadow-xl hover:shadow-blue-500/20 transition-all active:scale-95 group/btn disabled:opacity-70"
+                                                >
+                                                    {processingId === resource.id ? <Loader2 className="animate-spin" size={16} /> : "Direct Buy"}
+                                                    {processingId !== resource.id && <ExternalLink size={16} />}
+                                                </button>
+                                                
+                                                <button
+                                                    onClick={() => isInCart(resource.id) ? navigate('/cart') : handleAddToCart(resource)}
+                                                    className={`w-full inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl text-xs font-black uppercase tracking-widest border-2 transition-all active:scale-95 ${
+                                                        isInCart(resource.id) 
+                                                        ? 'border-blue-600 text-blue-600 bg-blue-50' 
+                                                        : 'border-slate-200 text-slate-700 hover:border-slate-900 hover:bg-slate-50'
+                                                    }`}
+                                                >
+                                                    <ShoppingBag size={16} />
+                                                    {isInCart(resource.id) ? "In Cart" : "Add to Cart"}
+                                                </button>
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                             </div>
