@@ -12,8 +12,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "sn-associates-local",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_name": "sn-associates-m02",
+      "database_id": "dc5bcda2-e271-4cd2-8734-b63467b99dca",
       "migrations_dir": "./worker/migrations"
     }
   ]

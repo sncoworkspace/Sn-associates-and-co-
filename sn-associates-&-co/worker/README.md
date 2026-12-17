@@ -1,6 +1,6 @@
 # M02 local Worker prototype
 
-This Worker is a local implementation slice. It is **not** a replacement for the existing Netlify API yet. Its D1 binding uses an all-zero placeholder database ID for local development. A real D1 resource and identifier are required before a future deployment. There is no deploy script or production route in `wrangler.jsonc`.
+This Worker is a local implementation slice. It is **not** a replacement for the existing Netlify API yet. An empty Free-plan D1 database named `sn-associates-m02` was created in the management Cloudflare account on 17 December 2026; its ID is in `wrangler.jsonc`. No schema or live data has been written to that remote database. There is no deploy script or production route in `wrangler.jsonc`.
 
 From `sn-associates-&-co/`, run:
 
@@ -8,7 +8,7 @@ From `sn-associates-&-co/`, run:
 npm install
 npm run build:worker
 npm run d1:migrate:local
-node node_modules/wrangler/bin/wrangler.js d1 execute sn-associates-local --local --file worker/fixtures/local.sql
+node node_modules/wrangler/bin/wrangler.js d1 execute sn-associates-m02 --local --file worker/fixtures/local.sql
 npm run worker:dev
 ```
 
