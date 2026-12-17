@@ -416,6 +416,32 @@ export const formDb = {
 
 export const servicesDb = {
     getAll: async (): Promise<ProfessionalService[]> => {
+        if (config.m02WorkerApi) {
+            const { services } = await APIClient.get<{ services: Array<{
+                id: string;
+                name: string;
+                categoryName: string;
+                description: string;
+                applicableClients: string[];
+                fees?: string;
+                image?: string;
+                status: 'Active' | 'Inactive';
+            }> }>('/api/services');
+            return services.map(service => ({
+                id: service.id,
+                name: service.name,
+                category: service.categoryName as ProfessionalService['category'],
+                description: service.description,
+                applicableClients: service.applicableClients as ProfessionalService['applicableClients'],
+                fees: service.fees,
+                image: service.image,
+                status: service.status,
+                resources: [],
+                createdAt: '',
+                updatedAt: ''
+            }));
+        }
+
         const { data, error } = await supabase
             .from('professional_services')
             .select(`

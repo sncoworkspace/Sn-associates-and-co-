@@ -11,6 +11,7 @@ interface Config {
     apiUrl: string;
     googleSheetsUrl: string;
     formspreeUrl: string;
+    m02WorkerApi: boolean;
     isProduction: boolean;
 }
 
@@ -18,9 +19,11 @@ const config: Config = {
     supabaseUrl: import.meta.env.VITE_SUPABASE_URL || '',
     supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY || '',
     razorpayKeyId: import.meta.env.VITE_RAZORPAY_KEY_ID || '',
-    apiUrl: import.meta.env.VITE_API_URL || '',
+    // Opt in only after the Worker API has been configured and populated locally.
+    apiUrl: import.meta.env.VITE_M02_WORKER_API === 'true' ? '' : (import.meta.env.VITE_API_URL || ''),
     googleSheetsUrl: import.meta.env.VITE_GOOGLE_SHEETS_URL || '',
     formspreeUrl: import.meta.env.VITE_FORMSPREE_URL || 'https://formspree.io/f/xvzprqlw',
+    m02WorkerApi: import.meta.env.VITE_M02_WORKER_API === 'true',
     isProduction: import.meta.env.PROD
 };
 

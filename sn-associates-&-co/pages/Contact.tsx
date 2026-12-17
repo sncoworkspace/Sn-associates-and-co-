@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Mail, Phone, MapPin, Send, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
-import { formDb } from '../services/localDb';
+import config from '../services/config';
 import { ADS_ID } from '../components/Analytics';
 
 const googleMapsApiKey = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '') as string;
@@ -34,8 +34,7 @@ const Contact: React.FC = () => {
 
     try {
       // Use the new backend leads endpoint for email notifications
-      const API_URL = import.meta.env.VITE_API_URL || '';
-      const response = await fetch(`${API_URL}/api/leads`, {
+      const response = await fetch(`${config.apiUrl}/api/leads`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(submissionData)
